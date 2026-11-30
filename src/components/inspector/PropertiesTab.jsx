@@ -3,6 +3,58 @@ import { getComponentDefinition } from '../../registry/componentRegistry.js';
 import { isSemanticToken, resolveM3Color } from '../../theme/materialTheme.js';
 import { AlignmentGrid } from '../common/AlignmentGrid.jsx';
 
+/** Pequeño modal inline para seleccionar una variable del proyecto */
+const VariableSelectorPopover = ({ variables, onSelect, onClose }) => (
+  <div className="absolute z-50 top-full left-0 mt-1 w-56 bg-slate-900 border border-violet-700 rounded-lg shadow-xl py-1 text-xs">
+    <div className="px-3 py-1.5 text-[10px] text-violet-300 font-semibold border-b border-slate-800 flex justify-between">
+      <span>Selecciona variable</span>
+      <button onClick={onClose} className="text-slate-500 hover:text-slate-200">✕</button>
+    </div>
+    {variables.length === 0 && (
+      <p className="px-3 py-2 text-slate-500">No hay variables. Créalas en la pestaña Acciones & Prog.</p>
+    )}
+    {variables.map(v => (
+      <button
+        key={v}
+        onClick={() => { onSelect(v); onClose(); }}
+        className="w-full text-left px-3 py-1.5 text-slate-200 hover:bg-violet-900/40 font-mono"
+      >
+        {v}
+      </button>
+    ))}
+  </div>
+);
+
+/** Wrapper de campo con botón de enlace de variable */
+const PropRow = ({ label, children, variables, onBindVariable }) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="relative">
+      <div className="flex items-center justify-between mb-0.5">
+        <label className="text-slate-400 text-[11px]">{label}</label>
+        {variables && variables.length > 0 && (
+          <button
+            type="button"
+            title="Enlazar variable"
+            onClick={() => setOpen(o => !o)}
+            className="text-[10px] px-1.5 py-0.5 rounded bg-violet-950/60 border border-violet-800/60 text-violet-300 hover:bg-violet-900/60 transition leading-none"
+          >
+            𝑥 var
+          </button>
+        )}
+      </div>
+      {children}
+      {open && (
+        <VariableSelectorPopover
+          variables={variables}
+          onSelect={v => onBindVariable(v)}
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </div>
+  );
+};
+
 export const PropertiesTab = ({
   componenteSeleccionado,
   proyectoActual,
@@ -60,9 +112,13 @@ export const PropertiesTab = ({
       <div className="space-y-2 border-b border-slate-800 pb-3">
         <span className="font-semibold text-slate-300 block text-[11px]">Lógica y variables</span>
         <p className="text-[10px] text-slate-500">En cualquier propiedad de texto, color o tamaño puedes escribir {'{{nombreVariable}}'} para enlazar su valor.</p>
-        <label className="block text-slate-400">Mostrar cuando (vacío = siempre)
-          <input value={props.visibleWhen || ''} placeholder="sesionActiva == true" onChange={e => onActualizarProp('visibleWhen', e.target.value)} className="w-full mt-1 bg-slate-950 border border-slate-800 rounded px-2 py-1.5 text-slate-200 font-mono" />
-        </label>
+        <PropRow
+          label="Mostrar cuando (vacío = siempre)"
+          variables={variables}
+          onBindVariable={v => onActualizarProp('visibleWhen', `${v} == true`)}
+        >
+          <input value={props.visibleWhen || ''} placeholder="sesionActiva == true" onChange={e => onActualizarProp('visibleWhen', e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded px-2 py-1.5 text-slate-200 font-mono text-xs" />
+        </PropRow>
         <div className="grid grid-cols-2 gap-1.5">
           <label className="block text-slate-400">Propiedad<select value={activeBindingTarget} onChange={e => setBindingTarget(e.target.value)} className="w-full mt-1 bg-slate-950 border border-slate-800 rounded px-2 py-1.5 text-slate-200">{bindingTargets.map(target => <option key={target.key} value={target.key}>{target.label}</option>)}</select></label>
           <label className="block text-slate-400">Variable<select value={variables.includes(bindingVariable) ? bindingVariable : (variables[0] || '')} onChange={e => setBindingVariable(e.target.value)} className="w-full mt-1 bg-slate-950 border border-slate-800 rounded px-2 py-1.5 text-slate-200"><option value="">Seleccionar…</option>{variables.map(name => <option key={name} value={name}>{name}</option>)}</select></label>
@@ -74,15 +130,18 @@ export const PropertiesTab = ({
       {sections.includes('contenido_texto') && (
         <div className="space-y-2 border-b border-slate-800 pb-3">
           <span className="font-semibold text-slate-300 block text-[11px]">Contenido de Texto</span>
-          <div className="space-y-1">
-            <label className="text-slate-400">Texto Visible</label>
+          <PropRow
+            label="Texto Visible"
+            variables={variables}
+            onBindVariable={v => onActualizarProp('texto', `{{${v}}}`)}
+          >
             <input
               type="text"
               value={props.texto || ''}
               onChange={(e) => onActualizarProp('texto', e.target.value)}
               className="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 text-slate-200 focus:outline-none focus:border-blue-500"
             />
-          </div>
+          </PropRow>
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label className="text-slate-400 block mb-1">Tamaño Fuente</label>
@@ -115,15 +174,18 @@ export const PropertiesTab = ({
       {sections.includes('contenido_boton') && (
         <div className="space-y-2 border-b border-slate-800 pb-3">
           <span className="font-semibold text-slate-300 block text-[11px]">Contenido del Botón</span>
-          <div className="space-y-1">
-            <label className="text-slate-400">Texto del Botón</label>
+          <PropRow
+            label="Texto del Botón"
+            variables={variables}
+            onBindVariable={v => onActualizarProp('texto', `{{${v}}}`)}
+          >
             <input
               type="text"
               value={props.texto || ''}
               onChange={(e) => onActualizarProp('texto', e.target.value)}
               className="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 text-slate-200 focus:outline-none focus:border-blue-500"
             />
-          </div>
+          </PropRow>
         </div>
       )}
 

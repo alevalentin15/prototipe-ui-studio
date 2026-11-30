@@ -55,6 +55,41 @@ const completarEjemploNavegacion = projects => projects.map(project => {
     { id: 'cmp-cart-confirm', tipo: 'Button', etiqueta: 'Confirmar compra', props: { texto: 'Confirmar Pedido', bg: 'primary', textColor: 'onPrimary', padding: '12px 18px', borderRadius: '20px' }, accion: { tipo: 'dialog', payload: '¿Deseas confirmar tu pedido?' } },
     { id: 'cmp-cart-back', tipo: 'Button', etiqueta: 'Seguir comprando', props: { texto: 'Seguir comprando', bg: 'surfaceVariant', textColor: 'onSurfaceVariant', padding: '10px 16px' }, accion: { tipo: 'navegar', vistaId: 'vista-1' } }
   ] };
+// ---------- SEARCH SCREEN (vista-6) ----------
+  const search = project.vistas.find(view => view.id === 'vista-6') || {
+    id: 'vista-6',
+    nombre: 'Buscar',
+    dispositivo: 'movil',
+    ancho: 375,
+    alto: 812,
+    padding: 20,
+    gap: 14,
+    direccion: 'column',
+    bg: 'background',
+    componentes: [
+      { id: 'cmp-search-topbar', tipo: 'TopAppBar', etiqueta: 'Barra de búsqueda', props: { titulo: 'Buscar productos', titleAlign: 'center', navigationIcon: 'arrowLeft', showNavigationIcon: true, showActionIcon: false, fixedPosition: 'top', applyToScreens: 'current', bg: 'surface' }, accion: { tipo: 'navegar', vistaId: 'vista-1' } },
+      { id: 'cmp-search-input', tipo: 'TextInput', etiqueta: 'Campo de búsqueda', props: { placeholder: 'Escribe aquí…', variableName: 'textoBusqueda' } },
+      { id: 'cmp-search-toggle', tipo: 'Switch', etiqueta: 'Mostrar resultados', props: { etiqueta: 'Mostrar resultados de búsqueda', variableName: 'mostrarResultados' } },
+      { id: 'cmp-search-results', tipo: 'Text', etiqueta: 'Resultados', props: { texto: 'Resultados para "{{textoBusqueda}}"', visibleWhen: 'mostrarResultados == true', color: 'onBackground' } }
+    ]
+  };
+  // ---------- ORDERS SCREEN (vista-7) ----------
+  const orders = project.vistas.find(view => view.id === 'vista-7') || {
+    id: 'vista-7',
+    nombre: 'Ordenes',
+    dispositivo: 'movil',
+    ancho: 375,
+    alto: 812,
+    padding: 20,
+    gap: 14,
+    direccion: 'column',
+    bg: 'background',
+    componentes: [
+      { id: 'cmp-orders-topbar', tipo: 'TopAppBar', etiqueta: 'Barra de órdenes', props: { titulo: 'Mis Órdenes', titleAlign: 'center', navigationIcon: 'arrowLeft', showNavigationIcon: true, showActionIcon: false, fixedPosition: 'top', applyToScreens: 'current', bg: 'surface' }, accion: { tipo: 'navegar', vistaId: 'vista-1' } },
+      { id: 'cmp-orders-badge', tipo: 'Text', etiqueta: 'Badge de órdenes', props: { texto: 'Tienes {{numeroOrdenes}} órdenes', visibleWhen: 'hasOrders == true', color: 'primary', fontWeight: 'bold' } },
+      { id: 'cmp-no-orders', tipo: 'Text', etiqueta: 'Sin órdenes', props: { texto: 'No tienes órdenes pendientes', visibleWhen: 'hasOrders == false', color: 'onSurfaceVariant' } }
+    ]
+  };
   const homeComponents = [...(home.componentes || [])];
   const detailComponents = [...(detail.componentes || [])];
   if (!homeComponents.some(component => component.id === 'cmp-home-topbar')) homeComponents.unshift({ id: 'cmp-home-topbar', tipo: 'TopAppBar', etiqueta: 'Barra superior inicio', props: { titulo: 'Hola, {{nombreUsuario}}', titleAlign: 'left', navigationIcon: 'menu', actionIcon: 'bell', showNavigationIcon: true, showActionIcon: true, fixedPosition: 'top', applyToScreens: 'current', bg: 'surface' } });
@@ -83,13 +118,19 @@ const completarEjemploNavegacion = projects => projects.map(project => {
   const nextViews = project.vistas.map(view => view.id === home.id ? { ...view, componentes: homeComponents } : view.id === detail.id ? { ...view, componentes: detailComponents } : view);
   const reglasDefault = project.reglas || [
     { id: 'rule-ejemplo-oferta', enabled: true, variable: 'mostrarOferta', operator: 'isTrue', value: '', thenAction: 'show', thenTargetId: 'cmp-3', autoReverse: true },
-    { id: 'rule-ejemplo-vip', enabled: true, variable: 'esVip', operator: 'isTrue', value: '', thenAction: 'show', thenTargetId: 'cmp-vip-badge', elseAction: 'show', elseTargetId: 'cmp-standard-badge', autoReverse: true }
+    { id: 'rule-ejemplo-vip', enabled: true, variable: 'esVip', operator: 'isTrue', value: '', thenAction: 'show', thenTargetId: 'cmp-vip-badge', elseAction: 'show', elseTargetId: 'cmp-standard-badge', autoReverse: true },
+    // Mostrar resultados de búsqueda cuando toggle está activo
+    { id: 'rule-search-results', enabled: true, variable: 'mostrarResultados', operator: 'isTrue', value: '', thenAction: 'show', thenTargetId: 'cmp-search-results', autoReverse: true },
+    // Mostrar badge de órdenes cuando existen órdenes
+    { id: 'rule-orders-badge', enabled: true, variable: 'hasOrders', operator: 'isTrue', value: '', thenAction: 'show', thenTargetId: 'cmp-orders-badge', elseAction: 'show', elseTargetId: 'cmp-no-orders', autoReverse: true }
   ];
+
   return {
     ...project,
     variables: { mostrarOferta: true, esVip: false, descuento: 25, cantidad: 1, nombreUsuario: 'Alex Morgan', cupon: 'PROMO20', contador: 0, ...(project.variables || {}) },
     reglas: reglasDefault,
-    vistas: [...nextViews, ...[favorites, profile, cart].filter(view => !existingViewIds.has(view.id))]
+    // Include all screens: Favoritos, Perfil, Carrito, Buscar, Órdenes
+    vistas: [...nextViews, ...[favorites, profile, cart, search, orders].filter(view => !existingViewIds.has(view.id))]
   };
 });
 
@@ -186,10 +227,22 @@ function App() {
     const def = getComponentDefinition(itemBase.tipo);
     const esContenedor = def?.isContainer;
 
+    // Determine default insertion target: if a layout/component is selected and it is a container, insert inside it
+    if (!idDestino && idComponenteSeleccionado) {
+      const compSeleccionado = buscarComponente(vistaActual.componentes, idComponenteSeleccionado);
+      const defSel = compSeleccionado ? getComponentDefinition(compSeleccionado.tipo) : null;
+      const esContenedorSel = defSel?.isContainer || Boolean(compSeleccionado?.hijos);
+      if (esContenedorSel) {
+        idDestino = compSeleccionado.id;
+        position = 'inside';
+      }
+    }
+
     const nuevoCmp = normalizarComponente({
       id: `cmp-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
       tipo: def?.type || itemBase.tipo,
-      etiqueta: itemBase.etiqueta || def?.name || 'Componente',
+      // Use a friendly alias as default label
+      etiqueta: itemBase.etiqueta || def?.name || itemBase.tipo,
       props: { ...(def?.defaultProps || {}), ...(itemBase.defaultProps || {}) },
       accion: itemBase.esTriggerOverlay ? {
         tipo: itemBase.tipo === 'bottomsheet' ? 'bottomsheet' : 'dialog',
@@ -197,6 +250,7 @@ function App() {
       } : null,
       hijos: esContenedor ? [] : undefined
     });
+
 
     setProyectos(prev => prev.map(p => {
       if (p.id !== proyectoActual.id) return p;
@@ -378,6 +432,24 @@ function App() {
           ...v,
           componentes: actualizarEnArbol(v.componentes, idComponenteSeleccionado, item => ({
             ...item, props: { ...item.props, [llave]: valor }
+          }))
+        }))
+      };
+    }));
+  };
+
+  // Renombrar alias (etiqueta) de un componente en cualquier vista del proyecto
+  const handleRenombrarComponente = (componenteId, nuevaEtiqueta) => {
+    if (!proyectoActual || !nuevaEtiqueta?.trim()) return;
+    setProyectos(prev => prev.map(p => {
+      if (p.id !== proyectoActual.id) return p;
+      return {
+        ...p,
+        vistas: p.vistas.map(v => ({
+          ...v,
+          componentes: actualizarEnArbol(v.componentes, componenteId, item => ({
+            ...item,
+            etiqueta: nuevaEtiqueta.trim()
           }))
         }))
       };
@@ -772,6 +844,8 @@ function App() {
             idComponenteSeleccionado={idComponenteSeleccionado}
             onSeleccionarComponente={handleSeleccionarComponente}
             onEliminarComponente={handleEliminarComponente}
+            paletasTema={proyectoActual?.tema?.paletas || { claro: {}, oscuro: {} }}
+            onRenombrarComponente={handleRenombrarComponente}
           />
         </div>
       </div>

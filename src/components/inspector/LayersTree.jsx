@@ -7,7 +7,8 @@ export const LayersTree = ({
   componentes = [],
   idComponenteSeleccionado,
   onSeleccionarComponente,
-  onEliminarComponente
+  onEliminarComponente,
+  onRenombrarComponente,
 }) => {
   const {
     isDragging,
@@ -22,6 +23,9 @@ export const LayersTree = ({
 
   // Estado para expandir / contraer nodos contenedor
   const [collapsedNodes, setCollapsedNodes] = useState({});
+  // Estado para el nodo que se está editando (renombrar inline)
+  const [editingId, setEditingId] = useState(null);
+  const [editingValue, setEditingValue] = useState('');
 
   const toggleCollapse = (id, e) => {
     e.stopPropagation();
@@ -136,7 +140,36 @@ export const LayersTree = ({
               )}
 
               <Icon name={iconoTipo} className={`w-3.5 h-3.5 shrink-0 ${esContenedor ? 'text-amber-400' : 'text-slate-400'}`} />
-              <span className="truncate text-[11px]">{c.etiqueta || def?.name || c.tipo}</span>
+              {/* Nombre/alias: doble clic para editar inline */}
+              {editingId === c.id ? (
+                <input
+                  autoFocus
+                  value={editingValue}
+                  onChange={e => setEditingValue(e.target.value)}
+                  onBlur={() => {
+                    if (editingValue.trim()) onRenombrarComponente?.(c.id, editingValue.trim());
+                    setEditingId(null);
+                  }}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter') { if (editingValue.trim()) onRenombrarComponente?.(c.id, editingValue.trim()); setEditingId(null); }
+                    if (e.key === 'Escape') setEditingId(null);
+                  }}
+                  onClick={e => e.stopPropagation()}
+                  className="flex-1 min-w-0 bg-slate-800 border border-blue-500 rounded px-1 text-[11px] text-slate-100 focus:outline-none"
+                />
+              ) : (
+                <span
+                  className="truncate text-[11px]"
+                  onDoubleClick={e => {
+                    e.stopPropagation();
+                    setEditingId(c.id);
+                    setEditingValue(c.etiqueta || def?.name || c.tipo);
+                  }}
+                  title="Doble clic para renombrar"
+                >
+                  {c.etiqueta || def?.name || c.tipo}
+                </span>
+              )}
               
               <span className="text-[9px] px-1 py-0.2 rounded bg-slate-800/80 text-slate-500 font-mono">
                 {tagTipo}
