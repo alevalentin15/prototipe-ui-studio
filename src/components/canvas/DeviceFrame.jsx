@@ -11,6 +11,7 @@ export const DeviceFrame = ({
   vistaActual,
   vistaIdActual,
   runtimeVariables = {},
+  projectRules = [],
   onSetVariable,
   sharedTopBar,
   sharedBottomBar,
@@ -123,8 +124,22 @@ export const DeviceFrame = ({
     position: 'relative'
   };
 
+  const canvasAlignMap = {
+    'top-start': { justifyContent: 'flex-start', alignItems: 'flex-start' },
+    'top-center': { justifyContent: 'flex-start', alignItems: 'center' },
+    'top-end': { justifyContent: 'flex-start', alignItems: 'flex-end' },
+    'center-start': { justifyContent: 'center', alignItems: 'flex-start' },
+    'center': { justifyContent: 'center', alignItems: 'center' },
+    'center-end': { justifyContent: 'center', alignItems: 'flex-end' },
+    'bottom-start': { justifyContent: 'flex-end', alignItems: 'flex-start' },
+    'bottom-center': { justifyContent: 'flex-end', alignItems: 'center' },
+    'bottom-end': { justifyContent: 'flex-end', alignItems: 'flex-end' }
+  };
+  const canvasAlign = vistaActual.alignment ? canvasAlignMap[vistaActual.alignment] : {};
+
   const estiloContenido = {
     flex: '1 1 auto',
+    position: 'relative',
     minWidth: 0,
     minHeight: 0,
     display: 'flex',
@@ -138,16 +153,19 @@ export const DeviceFrame = ({
     overflowY,
     overscrollBehavior: 'contain',
     scrollbarGutter: 'auto',
-    boxSizing: 'border-box'
+    boxSizing: 'border-box',
+    ...canvasAlign
   };
 
   const handleCanvasDragOver = (e) => {
-    if (modoVistaPrevia || !isDragging) return;
+    if (modoVistaPrevia) return;
+    if (!isDragging && !e.dataTransfer?.types?.includes('application/x-prototipador-item')) return;
     e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = 'copy';
 
-    // Los componentes detienen la propagaciÃ³n en su destino; aquÃ­ llegan los
-    // espacios vacÃ­os, los gaps y el placeholder de un lienzo sin contenido.
+    // Los componentes detienen la propagación en su destino; aquí llegan los
+    // espacios vacíos, los gaps y el placeholder de un lienzo sin contenido.
     updateHoverTarget({
       targetId: 'canvas-root',
       position: 'inside',
@@ -157,13 +175,16 @@ export const DeviceFrame = ({
   };
 
   const handleCanvasDrop = (e) => {
-    if (modoVistaPrevia || !isDragging) return;
+    if (modoVistaPrevia) return;
     e.preventDefault();
-    if (hoverTarget?.targetId === 'canvas-root') {
-      handleDrop('canvas-root', 'inside');
-    } else {
-      endDrag();
-    }
+    e.stopPropagation();
+    let fallbackItem = null;
+    try {
+      const raw = e.dataTransfer?.getData('application/x-prototipador-item');
+      if (raw) fallbackItem = JSON.parse(raw);
+    } catch {}
+    if (!isDragging && !fallbackItem) return;
+    handleDrop('canvas-root', 'inside', fallbackItem);
   };
 
   const handleCanvasClick = (e) => {
@@ -251,6 +272,7 @@ export const DeviceFrame = ({
               cmp={cmp}
               vistaIdActual={vistaIdActual}
               runtimeVariables={runtimeVariables}
+              projectRules={projectRules}
               onSetVariable={onSetVariable}
               idComponenteSeleccionado={idComponenteSeleccionado}
               modoVistaPrevia={modoVistaPrevia}

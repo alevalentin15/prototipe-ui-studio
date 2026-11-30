@@ -28,33 +28,69 @@ const completarEjemploNavegacion = projects => projects.map(project => {
   const detail = project.vistas?.find(view => view.id === 'vista-2');
   if (!home || !detail) return project;
   const favorites = project.vistas.find(view => view.id === 'vista-3') || { id: 'vista-3', nombre: 'Favoritos', dispositivo: 'movil', ancho: 375, alto: 812, padding: 20, gap: 14, direccion: 'column', bg: 'background', componentes: [
-    { id: 'cmp-fav-title', tipo: 'Text', etiqueta: 'Título Favoritos', props: { texto: 'Tus favoritos', fontSize: '24px', fontWeight: 'bold', color: 'onBackground' } },
+    { id: 'cmp-fav-title', tipo: 'Text', etiqueta: 'Título Favoritos', props: { texto: 'Favoritos de {{nombreUsuario}}', fontSize: '22px', fontWeight: 'bold', color: 'onBackground' } },
     { id: 'cmp-fav-card', tipo: 'Card', etiqueta: 'Producto guardado', props: { bg: 'surfaceVariant', textColor: 'onSurface', padding: '18px', borderRadius: '16px' }, hijos: [
       { id: 'cmp-fav-name', tipo: 'Text', etiqueta: 'Nombre guardado', props: { texto: 'Audífonos Bluetooth Pro', fontSize: '16px', fontWeight: 'bold' } },
-      { id: 'cmp-fav-price', tipo: 'Text', etiqueta: 'Precio guardado', props: { texto: '$199.99 USD', color: 'primary' } }
+      { id: 'cmp-fav-price', tipo: 'Text', etiqueta: 'Precio guardado', props: { texto: '$199.99 USD ({{descuento}}% OFF)', color: 'primary' } }
     ] },
     { id: 'cmp-fav-open', tipo: 'Button', etiqueta: 'Abrir producto guardado', props: { texto: 'Ver producto', bg: 'primary', textColor: 'onPrimary', padding: '12px 18px' }, accion: { tipo: 'navegar', vistaId: 'vista-2' } }
   ] };
   const profile = project.vistas.find(view => view.id === 'vista-4') || { id: 'vista-4', nombre: 'Perfil', dispositivo: 'movil', ancho: 375, alto: 812, padding: 20, gap: 14, direccion: 'column', bg: 'background', componentes: [
     { id: 'cmp-profile-title', tipo: 'Text', etiqueta: 'Título Perfil', props: { texto: 'Mi perfil', fontSize: '24px', fontWeight: 'bold', color: 'onBackground' } },
-    { id: 'cmp-profile-name', tipo: 'Text', etiqueta: 'Nombre perfil', props: { texto: 'Alex Morgan', fontSize: '18px', fontWeight: 'bold' } },
+    { id: 'cmp-profile-name', tipo: 'Text', etiqueta: 'Nombre perfil', props: { texto: '{{nombreUsuario}}', fontSize: '18px', fontWeight: 'bold' } },
     { id: 'cmp-profile-email', tipo: 'Text', etiqueta: 'Correo perfil', props: { texto: 'alex@example.com', color: 'onSurfaceVariant' } },
+    { id: 'cmp-profile-vip', tipo: 'Switch', etiqueta: 'Activar modo VIP', props: { etiqueta: 'Modo Cliente VIP (IF/ELSE)', variableName: 'esVip' } },
     { id: 'cmp-profile-toggle', tipo: 'Switch', etiqueta: 'Preferencia de ofertas', props: { etiqueta: 'Recibir ofertas', variableName: 'mostrarOferta' } },
+    { id: 'cmp-profile-rename', tipo: 'Button', etiqueta: 'Cambiar nombre usuario', props: { texto: 'Cambiar nombre a "Alex VIP"', bg: 'secondaryContainer', textColor: 'onSecondaryContainer', padding: '10px 16px' }, accion: { tipo: 'setVariable', variable: 'nombreUsuario', value: '"Alex VIP"' } },
     { id: 'cmp-profile-home', tipo: 'Button', etiqueta: 'Volver al inicio', props: { texto: 'Volver al inicio', bg: 'primary', textColor: 'onPrimary', padding: '12px 18px' }, accion: { tipo: 'navegar', vistaId: 'vista-1' } }
+  ] };
+  const cart = project.vistas.find(view => view.id === 'vista-5') || { id: 'vista-5', nombre: 'Carrito', dispositivo: 'movil', ancho: 375, alto: 812, padding: 20, gap: 14, direccion: 'column', bg: 'background', componentes: [
+    { id: 'cmp-cart-topbar', tipo: 'TopAppBar', etiqueta: 'Barra superior carrito', props: { titulo: 'Tu Carrito', titleAlign: 'center', navigationIcon: 'arrowLeft', showNavigationIcon: true, showActionIcon: false, fixedPosition: 'top', applyToScreens: 'current', bg: 'surface' }, accion: { tipo: 'navegar', vistaId: 'vista-1' } },
+    { id: 'cmp-cart-title', tipo: 'Text', etiqueta: 'Resumen Carrito', props: { texto: 'Resumen para {{nombreUsuario}}', fontSize: '20px', fontWeight: 'bold', color: 'onBackground' } },
+    { id: 'cmp-cart-card', tipo: 'Card', etiqueta: 'Detalle pedido', props: { bg: 'surfaceVariant', textColor: 'onSurface', padding: '16px', borderRadius: '16px', gap: '8px' }, hijos: [
+      { id: 'cmp-cart-qty', tipo: 'Text', etiqueta: 'Cantidad en carrito', props: { texto: 'Cantidad: {{cantidad}} unidades', fontSize: '14px' } },
+      { id: 'cmp-cart-desc', tipo: 'Text', etiqueta: 'Descuento en carrito', props: { texto: 'Descuento aplicado: {{descuento}}%', fontSize: '14px', color: 'primary', fontWeight: 'bold' } },
+      { id: 'cmp-cart-coupon', tipo: 'Text', etiqueta: 'Cupón aplicado', props: { texto: 'Cupón activo: {{cupon}}', fontSize: '13px', color: 'onSurfaceVariant' } }
+    ] },
+    { id: 'cmp-cart-confirm', tipo: 'Button', etiqueta: 'Confirmar compra', props: { texto: 'Confirmar Pedido', bg: 'primary', textColor: 'onPrimary', padding: '12px 18px', borderRadius: '20px' }, accion: { tipo: 'dialog', payload: '¿Deseas confirmar tu pedido?' } },
+    { id: 'cmp-cart-back', tipo: 'Button', etiqueta: 'Seguir comprando', props: { texto: 'Seguir comprando', bg: 'surfaceVariant', textColor: 'onSurfaceVariant', padding: '10px 16px' }, accion: { tipo: 'navegar', vistaId: 'vista-1' } }
   ] };
   const homeComponents = [...(home.componentes || [])];
   const detailComponents = [...(detail.componentes || [])];
+  if (!homeComponents.some(component => component.id === 'cmp-home-topbar')) homeComponents.unshift({ id: 'cmp-home-topbar', tipo: 'TopAppBar', etiqueta: 'Barra superior inicio', props: { titulo: 'Hola, {{nombreUsuario}}', titleAlign: 'left', navigationIcon: 'menu', actionIcon: 'bell', showNavigationIcon: true, showActionIcon: true, fixedPosition: 'top', applyToScreens: 'current', bg: 'surface' } });
   const offer = homeComponents.find(component => component.id === 'cmp-3');
   if (offer) offer.props = { ...offer.props, visibleWhen: offer.props?.visibleWhen || 'mostrarOferta == true' };
+  const promoText = offer?.hijos?.find(child => child.id === 'cmp-3-1');
+  if (promoText && promoText.props?.texto === '¡50% de Descuento Hoy!') promoText.props = { ...promoText.props, texto: '¡{{descuento}}% de Descuento Hoy!' };
+  if (!homeComponents.some(component => component.id === 'cmp-vip-badge')) homeComponents.push({ id: 'cmp-vip-badge', tipo: 'Text', etiqueta: 'Insignia VIP (IF)', props: { texto: '✨ Cliente VIP: Envío Gratis Activo', fontSize: '13px', fontWeight: 'bold', color: 'primary', padding: '8px 12px', bg: 'primaryContainer', borderRadius: '10px' } });
+  if (!homeComponents.some(component => component.id === 'cmp-standard-badge')) homeComponents.push({ id: 'cmp-standard-badge', tipo: 'Text', etiqueta: 'Mensaje Estándar (ELSE)', props: { texto: 'Activa Modo VIP en Perfil para envío gratis', fontSize: '12px', color: 'onSurfaceVariant', padding: '8px 12px', bg: 'surfaceVariant', borderRadius: '10px' } });
   if (!homeComponents.some(component => component.id === 'cmp-nav-switch')) homeComponents.push({ id: 'cmp-nav-switch', tipo: 'Switch', etiqueta: 'Controlar oferta con variable', props: { etiqueta: 'Mostrar banner promocional', variableName: 'mostrarOferta' } });
+  if (!homeComponents.some(component => component.id === 'cmp-nav-slider')) homeComponents.push({ id: 'cmp-nav-slider', tipo: 'Slider', etiqueta: 'Control de descuento (%)', props: { etiqueta: 'Descuento aplicado (%)', min: 0, max: 100, step: 5, value: 25, variableName: 'descuento', color: 'primary' } });
   if (!homeComponents.some(component => component.id === 'cmp-nav-hide')) homeComponents.push({ id: 'cmp-nav-hide', tipo: 'Button', etiqueta: 'Ocultar oferta con acción', props: { texto: 'Ocultar promoción', bg: 'surfaceVariant', textColor: 'onSurfaceVariant', padding: '10px 16px' }, accion: { tipo: 'setVariable', variable: 'mostrarOferta', value: 'false' } });
-  if (!homeComponents.some(component => component.id === 'cmp-bottom-navigation')) homeComponents.push({ id: 'cmp-bottom-navigation', tipo: 'NavigationBar', etiqueta: 'Navegación del proyecto', props: { items: 'Inicio:home:vista-1, Producto:search:vista-2', activo: 0, navigationStyle: 'pill', showLabels: true, fixedPosition: 'bottom', applyToScreens: 'all', bg: 'surface', activeContainer: 'secondaryContainer' } });
+  if (!homeComponents.some(component => component.id === 'cmp-bottom-navigation')) homeComponents.push({ id: 'cmp-bottom-navigation', tipo: 'NavigationBar', etiqueta: 'Navegación del proyecto', props: { items: 'Inicio:home:vista-1, Producto:search:vista-2, Favoritos:heart:vista-3, Carrito:tag:vista-5, Perfil:user:vista-4', activo: 0, navigationStyle: 'pill', showLabels: true, fixedPosition: 'bottom', applyToScreens: 'all', bg: 'surface', activeContainer: 'secondaryContainer' } });
   const navigation = homeComponents.find(component => component.id === 'cmp-bottom-navigation');
-  if (navigation?.props?.items === 'Inicio:home:vista-1, Producto:search:vista-2') navigation.props = { ...navigation.props, items: 'Inicio:home:vista-1, Producto:search:vista-2, Favoritos:heart:vista-3, Perfil:user:vista-4' };
-  if (!detailComponents.some(component => component.id === 'cmp-detail-topbar')) detailComponents.push({ id: 'cmp-detail-topbar', tipo: 'TopAppBar', etiqueta: 'Barra superior de detalle', props: { titulo: 'Detalle de producto', navigationIcon: 'arrowLeft', showNavigationIcon: true, showActionIcon: false, fixedPosition: 'top', applyToScreens: 'current', bg: 'surface' }, accion: { tipo: 'navegar', vistaId: 'vista-1' } });
+  if (navigation?.props?.items === 'Inicio:home:vista-1, Producto:search:vista-2' || navigation?.props?.items === 'Inicio:home:vista-1, Producto:search:vista-2, Favoritos:heart:vista-3, Perfil:user:vista-4') {
+    navigation.props = { ...navigation.props, items: 'Inicio:home:vista-1, Producto:search:vista-2, Favoritos:heart:vista-3, Carrito:tag:vista-5, Perfil:user:vista-4' };
+  }
+  if (!detailComponents.some(component => component.id === 'cmp-detail-topbar')) detailComponents.push({ id: 'cmp-detail-topbar', tipo: 'TopAppBar', etiqueta: 'Barra superior de detalle', props: { titulo: 'Detalle de producto', titleAlign: 'center', navigationIcon: 'arrowLeft', showNavigationIcon: true, showActionIcon: false, fixedPosition: 'top', applyToScreens: 'current', bg: 'surface' }, accion: { tipo: 'navegar', vistaId: 'vista-1' } });
+  if (!detailComponents.some(component => component.id === 'cmp-2-box')) detailComponents.push({ id: 'cmp-2-box', tipo: 'Box', etiqueta: 'Box Producto Superpuesto', props: { bg: 'surfaceVariant', padding: '12px', borderRadius: '16px', minHeight: '140px', overlap: true, alignment: 'center' }, hijos: [
+    { id: 'cmp-2-box-img', tipo: 'Image', etiqueta: 'Foto Producto', props: { src: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500&auto=format&fit=crop&q=60', height: '120px', borderRadius: '12px', fillMaxWidth: true } },
+    { id: 'cmp-2-box-badge', tipo: 'Chip', etiqueta: 'Badge Descuento', props: { texto: '{{descuento}}% OFF', selected: true, boxAlignment: 'top-end', margin: '8px' } }
+  ] });
+  if (!detailComponents.some(component => component.id === 'cmp-2-qty-slider')) detailComponents.push({ id: 'cmp-2-qty-slider', tipo: 'Slider', etiqueta: 'Slider Cantidad', props: { etiqueta: 'Cantidad a pedir', min: 1, max: 10, step: 1, value: 1, variableName: 'cantidad', color: 'primary' } });
+  if (!detailComponents.some(component => component.id === 'cmp-2-go-cart')) detailComponents.push({ id: 'cmp-2-go-cart', tipo: 'Button', etiqueta: 'Ir al Carrito', props: { texto: 'Ir al Carrito ({{cantidad}})', bg: 'secondaryContainer', textColor: 'onSecondaryContainer', padding: '12px 18px', borderRadius: '20px' }, accion: { tipo: 'navegar', vistaId: 'vista-5' } });
   const existingViewIds = new Set(project.vistas.map(view => view.id));
   const nextViews = project.vistas.map(view => view.id === home.id ? { ...view, componentes: homeComponents } : view.id === detail.id ? { ...view, componentes: detailComponents } : view);
-  return { ...project, variables: { mostrarOferta: true, contador: 0, ...(project.variables || {}) }, vistas: [...nextViews, ...[favorites, profile].filter(view => !existingViewIds.has(view.id))] };
+  const reglasDefault = project.reglas || [
+    { id: 'rule-ejemplo-oferta', enabled: true, variable: 'mostrarOferta', operator: 'isTrue', value: '', thenAction: 'show', thenTargetId: 'cmp-3', autoReverse: true },
+    { id: 'rule-ejemplo-vip', enabled: true, variable: 'esVip', operator: 'isTrue', value: '', thenAction: 'show', thenTargetId: 'cmp-vip-badge', elseAction: 'show', elseTargetId: 'cmp-standard-badge', autoReverse: true }
+  ];
+  return {
+    ...project,
+    variables: { mostrarOferta: true, esVip: false, descuento: 25, cantidad: 1, nombreUsuario: 'Alex Morgan', cupon: 'PROMO20', contador: 0, ...(project.variables || {}) },
+    reglas: reglasDefault,
+    vistas: [...nextViews, ...[favorites, profile, cart].filter(view => !existingViewIds.has(view.id))]
+  };
 });
 
 function App() {
@@ -603,6 +639,10 @@ function App() {
     setProyectos(prev => prev.map(project => project.id === proyectoActual.id ? { ...project, variables } : project));
     setRuntimeVariablesPorProyecto(prev => { const next = { ...prev }; delete next[proyectoActual.id]; return next; });
   };
+  const handleActualizarReglas = reglas => {
+    if (!proyectoActual) return;
+    setProyectos(prev => prev.map(project => project.id === proyectoActual.id ? { ...project, reglas } : project));
+  };
 
   const handleDeviceBack = () => {
     const destino = historialNavegacion.at(-1);
@@ -727,6 +767,8 @@ function App() {
             onCambiarModoTema={handleCambiarModoTema}
             onActualizarColorTema={handleActualizarColorTema}
             onActualizarVariables={handleActualizarVariables}
+            onActualizarReglas={handleActualizarReglas}
+            onAbrirVista={(vistaId) => proyectoActual && handleAbrirPestana(proyectoActual.id, vistaId)}
             idComponenteSeleccionado={idComponenteSeleccionado}
             onSeleccionarComponente={handleSeleccionarComponente}
             onEliminarComponente={handleEliminarComponente}

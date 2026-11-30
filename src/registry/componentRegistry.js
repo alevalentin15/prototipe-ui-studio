@@ -38,6 +38,7 @@ export const COMPONENT_DEFINITIONS = {
       height: 'auto',
       minHeight: '80px',
       alignment: 'center',
+      overlap: true,
       gap: '8px'
     },
     propertySections: ['dimensiones', 'layout_box', 'espaciado', 'estilos']
@@ -176,6 +177,7 @@ export const COMPONENT_DEFINITIONS = {
       showActionIcon: true,
       showTitle: true,
       titleType: 'text',
+      titleAlign: 'left',
       fixedPosition: 'top',
       applyToScreens: 'current',
       bg: 'surface',
@@ -527,6 +529,7 @@ export const COMPONENT_DEFINITIONS = {
       min: 0,
       max: 100,
       step: 1,
+      variableName: '',
       color: 'primary',
       textColor: 'onSurface',
       width: '100%',

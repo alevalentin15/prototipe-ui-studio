@@ -1,6 +1,7 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { Icon } from '../common/Icon.jsx';
 import { M3_SCHEMES, M3_TOKENS, resolveM3Color, resolveEffectiveThemeMode } from '../../theme/materialTheme.js';
+import { AlignmentGrid } from '../common/AlignmentGrid.jsx';
 
 export const CanvasPropertiesTab = ({
   vistaActual,
@@ -249,6 +250,18 @@ export const CanvasPropertiesTab = ({
           <label htmlFor="fitContentCheck" className="text-slate-300 text-[11px] cursor-pointer">
             Ajustar automÃ¡ticamente al contenido (Fit content)
           </label>
+        </div>
+
+        <div className="flex items-start justify-between gap-3 pt-2 border-t border-slate-800/60">
+          <div className="space-y-1">
+            <span className="text-slate-300 font-medium block">Alineación en Lienzo (Figma)</span>
+            <p className="text-[10px] text-slate-500">Define el punto inicial donde se colocan los componentes del lienzo.</p>
+          </div>
+          <AlignmentGrid
+            value={vistaActual.alignment || ''}
+            allowClear
+            onChange={(val) => onActualizarLienzo('alignment', val)}
+          />
         </div>
       </div>
 

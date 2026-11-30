@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { getComponentDefinition } from '../../registry/componentRegistry.js';
 import { isSemanticToken, resolveM3Color } from '../../theme/materialTheme.js';
+import { AlignmentGrid } from '../common/AlignmentGrid.jsx';
 
 export const PropertiesTab = ({
   componenteSeleccionado,
@@ -317,6 +318,32 @@ export const PropertiesTab = ({
               />
             </div>
           </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="text-slate-400 block mb-1">Paso (Step)</label>
+              <input
+                type="number"
+                min="0.1"
+                step="any"
+                value={props.step ?? 1}
+                onChange={(e) => onActualizarProp('step', Number(e.target.value) || 1)}
+                className="w-full bg-slate-950 border border-slate-800 rounded px-2 py-1 text-slate-200"
+              />
+            </div>
+            <div>
+              <label className="text-slate-400 block mb-1">Variable vinculada</label>
+              <select
+                value={props.variableName || ''}
+                onChange={(e) => onActualizarProp('variableName', e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 rounded px-2 py-1 text-slate-200"
+              >
+                <option value="">Sin variable (local)</option>
+                {variables.map((name) => (
+                  <option key={name} value={name}>{name}</option>
+                ))}
+              </select>
+            </div>
+          </div>
         </div>
       )}
 
@@ -459,6 +486,29 @@ export const PropertiesTab = ({
               className="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 text-slate-200"
             />
           </div>
+          <div className="space-y-1">
+            <label className="text-slate-400 block">Posición Horizontal del Título</label>
+            <div className="grid grid-cols-3 gap-1 bg-slate-950 p-1 rounded border border-slate-800">
+              {[
+                { id: 'left', label: 'Izquierda' },
+                { id: 'center', label: 'Centro' },
+                { id: 'right', label: 'Derecha' }
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => onActualizarProp('titleAlign', opt.id)}
+                  className={`py-1 rounded text-[11px] font-medium transition ${
+                    (props.titleAlign || 'left') === opt.id
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label className="text-slate-400 block mb-1">Ícono Navegación</label>
@@ -490,19 +540,99 @@ export const PropertiesTab = ({
       )}
 
       {/* SECCIÓN: NAVIGATION BAR */}
-      {sections.includes('contenido_navigationbar') && (
-        <div className="space-y-2 border-b border-slate-800 pb-3">
-          <span className="font-semibold text-slate-300 block text-[11px]">Configuración NavigationBar (Inferior)</span>
-          <div className="space-y-1">
-            <label className="text-slate-400">Destinos (Etiqueta:Ícono separados por coma)</label>
+      {sections.includes('contenido_navigationbar') && (() => {
+        const vistasProyecto = (proyectoActual?.vistas || []).filter((v) => !v.tipoOverlay);
+        const navIcons = ['home', 'search', 'heart', 'user', 'settings', 'bell', 'menu', 'plus', 'layers', 'zap', 'check', 'circle', 'square'];
+        const parsedItems = String(props.items || 'Inicio:home, Buscar:search, Perfil:user')
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)
+          .map((entry) => {
+            const [label, icon, viewId] = entry.split(':');
+            return { label: (label || '').trim(), icon: (icon || 'home').trim(), viewId: (viewId || '').trim() };
+          });
+        const updateItemsList = (nextList) => {
+          const serialized = nextList
+            .map((it) => [it.label || 'Item', it.icon || 'home', it.viewId || ''].filter((part, i) => i < 2 || part).join(':'))
+            .join(', ');
+          onActualizarProp('items', serialized);
+        };
+        return (
+        <div className="space-y-2.5 border-b border-slate-800 pb-3">
+          <div className="flex items-center justify-between">
+            <span className="font-semibold text-slate-300 block text-[11px]">Destinos de Barra Inferior</span>
+            <button
+              type="button"
+              onClick={() => updateItemsList([...parsedItems, { label: 'Vista', icon: 'circle', viewId: vistasProyecto[0]?.id || '' }])}
+              className="text-[10px] px-2 py-0.5 rounded bg-blue-600/20 border border-blue-500/40 text-blue-300 hover:bg-blue-600/30"
+            >
+              + Destino
+            </button>
+          </div>
+          <div className="space-y-1.5">
+            {parsedItems.map((item, idx) => (
+              <div key={idx} className="p-2 rounded border border-slate-800 bg-slate-950 space-y-1.5">
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    value={item.label}
+                    placeholder="Etiqueta"
+                    onChange={(e) => {
+                      const next = [...parsedItems];
+                      next[idx] = { ...next[idx], label: e.target.value };
+                      updateItemsList(next);
+                    }}
+                    className="flex-1 min-w-0 bg-slate-900 border border-slate-800 rounded px-2 py-1 text-slate-200 text-[11px]"
+                  />
+                  <select
+                    value={item.icon}
+                    onChange={(e) => {
+                      const next = [...parsedItems];
+                      next[idx] = { ...next[idx], icon: e.target.value };
+                      updateItemsList(next);
+                    }}
+                    className="w-24 bg-slate-900 border border-slate-800 rounded px-1.5 py-1 text-slate-200 text-[11px]"
+                  >
+                    {navIcons.map((ic) => <option key={ic} value={ic}>{ic}</option>)}
+                  </select>
+                  <button
+                    type="button"
+                    title="Eliminar destino"
+                    onClick={() => updateItemsList(parsedItems.filter((_, i) => i !== idx))}
+                    className="px-1.5 py-1 text-slate-500 hover:text-red-400"
+                  >
+                    ×
+                  </button>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[10px] text-slate-500 shrink-0">Navegar a:</span>
+                  <select
+                    value={item.viewId}
+                    onChange={(e) => {
+                      const next = [...parsedItems];
+                      next[idx] = { ...next[idx], viewId: e.target.value };
+                      updateItemsList(next);
+                    }}
+                    className="flex-1 min-w-0 bg-slate-900 border border-slate-800 rounded px-1.5 py-1 text-slate-200 text-[11px]"
+                  >
+                    <option value="">(Solo seleccionar índice)</option>
+                    {vistasProyecto.map((v) => (
+                      <option key={v.id} value={v.id}>{v.nombre}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            ))}
+          </div>
+          <label className="block text-slate-400">Formato directo (Etiqueta:Ícono:VistaID)
             <input
               type="text"
               value={props.items || ''}
-              placeholder="Inicio:home, Buscar:search, Perfil:user"
+              placeholder="Inicio:home:vista-1, Perfil:user:vista-4"
               onChange={(e) => onActualizarProp('items', e.target.value)}
-              className="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 text-slate-200 font-mono text-[11px]"
+              className="w-full mt-1 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-slate-300 font-mono text-[10px]"
             />
-          </div>
+          </label>
           <label className="block text-slate-400">Estilo del elemento activo
             <select value={props.navigationStyle || 'pill'} onChange={e => onActualizarProp('navigationStyle', e.target.value)} className="w-full mt-1 bg-slate-950 border border-slate-800 rounded px-2 py-1.5 text-slate-200">
               <option value="color">Color en icono y texto</option><option value="pill">Indicador tipo píldora</option><option value="icon">Fondo detrás del icono</option>
@@ -520,7 +650,8 @@ export const PropertiesTab = ({
             />
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* SECCIÓN: TABS */}
       {sections.includes('contenido_tabs') && (
@@ -771,25 +902,39 @@ export const PropertiesTab = ({
       )}
 
       {sections.includes('layout_box') && (
-        <div className="space-y-2 border-b border-slate-800 pb-3">
-          <span className="font-semibold text-slate-300 block text-[11px]">Alineación Box (Jetpack Compose)</span>
-          <div className="space-y-1">
-            <label className="text-slate-400">Alineación del Contenido</label>
-            <select
+        <div className="space-y-2.5 border-b border-slate-800 pb-3">
+          <span className="font-semibold text-slate-300 block text-[11px]">Box (Apilamiento y Ubicación)</span>
+          <label className="flex items-center gap-2 text-slate-300 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={props.overlap !== false}
+              onChange={(e) => onActualizarProp('overlap', e.target.checked)}
+            />
+            <span>Superponer elementos (uno encima de otro según orden)</span>
+          </label>
+          <div className="flex items-start justify-between gap-3 pt-1">
+            <div className="flex-1 space-y-1">
+              <label className="text-slate-400 block">Alineación por defecto</label>
+              <select
+                value={props.alignment || 'center'}
+                onChange={(e) => onActualizarProp('alignment', e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 rounded px-2 py-1.5 text-slate-200"
+              >
+                <option value="top-start">Arriba Izquierda</option>
+                <option value="top-center">Arriba Centro</option>
+                <option value="top-end">Arriba Derecha</option>
+                <option value="center-start">Centro Izquierda</option>
+                <option value="center">Centro Total</option>
+                <option value="center-end">Centro Derecha</option>
+                <option value="bottom-start">Abajo Izquierda</option>
+                <option value="bottom-center">Abajo Centro</option>
+                <option value="bottom-end">Abajo Derecha</option>
+              </select>
+            </div>
+            <AlignmentGrid
               value={props.alignment || 'center'}
-              onChange={(e) => onActualizarProp('alignment', e.target.value)}
-              className="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 text-slate-200"
-            >
-              <option value="top-start">Arriba Izquierda (TopStart)</option>
-              <option value="top-center">Arriba Centro (TopCenter)</option>
-              <option value="top-end">Arriba Derecha (TopEnd)</option>
-              <option value="center-start">Centro Izquierda (CenterStart)</option>
-              <option value="center">Centro Total (Center)</option>
-              <option value="center-end">Centro Derecha (CenterEnd)</option>
-              <option value="bottom-start">Abajo Izquierda (BottomStart)</option>
-              <option value="bottom-center">Abajo Centro (BottomCenter)</option>
-              <option value="bottom-end">Abajo Derecha (BottomEnd)</option>
-            </select>
+              onChange={(val) => onActualizarProp('alignment', val)}
+            />
           </div>
         </div>
       )}
@@ -970,8 +1115,76 @@ export const PropertiesTab = ({
         </div>
       )}
 
+      {/* SECCIÓN: POSICIONAMIENTO ESTILO FIGMA */}
+      <div className="space-y-2.5 border-b border-slate-800 pb-3">
+        <span className="font-semibold text-slate-300 block text-[11px]">Posicionamiento (Estilo Figma)</span>
+        <div className="grid grid-cols-2 gap-1 bg-slate-950 p-1 rounded border border-slate-800">
+          {[
+            { id: 'flow', label: 'Auto Layout' },
+            { id: 'absolute', label: 'Posición Libre (X/Y)' }
+          ].map((mode) => (
+            <button
+              key={mode.id}
+              type="button"
+              onClick={() => onActualizarProp('positionMode', mode.id === 'flow' ? '' : 'absolute')}
+              className={`py-1 rounded text-[10px] font-medium transition ${
+                (props.positionMode || 'flow') === mode.id
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              {mode.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex-1 space-y-1.5">
+            <label className="text-slate-400 block text-[11px]">Punto de Anclaje</label>
+            <p className="text-[10px] text-slate-500">
+              Ubica el elemento en el lienzo o dentro de un Box en 9 puntos.
+            </p>
+            <label className="flex items-center gap-2 text-slate-300 pt-1">
+              <input type="checkbox" checked={Boolean(props.fillMaxWidth)} onChange={e => onActualizarProp('fillMaxWidth', e.target.checked)} />
+              Fill max width
+            </label>
+            <label className="flex items-center gap-2 text-slate-300">
+              <input type="checkbox" checked={Boolean(props.fillMaxHeight)} onChange={e => onActualizarProp('fillMaxHeight', e.target.checked)} />
+              Fill max height
+            </label>
+          </div>
+          <AlignmentGrid
+            value={props.boxAlignment || props.anchorPoint || ''}
+            allowClear
+            onChange={(val) => {
+              onActualizarProp('boxAlignment', val);
+              onActualizarProp('anchorPoint', val);
+            }}
+          />
+        </div>
+
+        {props.positionMode === 'absolute' && (
+          <div className="grid grid-cols-3 gap-1.5 pt-1">
+            <label className="text-slate-400">Top
+              <input type="text" value={props.top ?? '16px'} placeholder="16px" onChange={e => onActualizarProp('top', e.target.value)} className="w-full mt-1 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-slate-200 font-mono text-[11px]" />
+            </label>
+            <label className="text-slate-400">Left
+              <input type="text" value={props.left ?? '16px'} placeholder="16px" onChange={e => onActualizarProp('left', e.target.value)} className="w-full mt-1 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-slate-200 font-mono text-[11px]" />
+            </label>
+            <label className="text-slate-400">Z-Index
+              <input type="number" value={props.zIndex ?? 20} onChange={e => onActualizarProp('zIndex', Number(e.target.value))} className="w-full mt-1 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-slate-200 font-mono text-[11px]" />
+            </label>
+            <label className="text-slate-400">Right
+              <input type="text" value={props.right ?? ''} placeholder="auto" onChange={e => onActualizarProp('right', e.target.value)} className="w-full mt-1 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-slate-200 font-mono text-[11px]" />
+            </label>
+            <label className="text-slate-400">Bottom
+              <input type="text" value={props.bottom ?? ''} placeholder="auto" onChange={e => onActualizarProp('bottom', e.target.value)} className="w-full mt-1 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-slate-200 font-mono text-[11px]" />
+            </label>
+          </div>
+        )}
+      </div>
+
       {/* SECCIÓN: ESPACIADO */}
-      <div className="px-1 space-y-2 text-slate-300"><label className="flex items-center gap-2"><input type="checkbox" checked={Boolean(props.fillMaxWidth)} onChange={e => onActualizarProp('fillMaxWidth', e.target.checked)} />Fill max width</label><label className="flex items-center gap-2"><input type="checkbox" checked={Boolean(props.fillMaxHeight)} onChange={e => onActualizarProp('fillMaxHeight', e.target.checked)} />Fill max height</label><label className="text-slate-400 block">Align self<select value={props.alignSelf || 'auto'} onChange={e => onActualizarProp('alignSelf', e.target.value === 'auto' ? '' : e.target.value)} className="w-full mt-1 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-slate-200"><option value="auto">Auto</option><option value="stretch">Stretch</option><option value="flex-start">Start</option><option value="center">Center</option><option value="flex-end">End</option></select></label></div>
       {sections.includes('espaciado') && (
         <div className="space-y-2 border-b border-slate-800 pb-3">
           <span className="font-semibold text-slate-300 block text-[11px]">Espaciado y Márgenes</span>

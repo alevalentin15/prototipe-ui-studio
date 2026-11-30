@@ -1,28 +1,31 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback, useRef } from 'react';
 
 const DndContext = createContext(null);
 
 export const DndProvider = ({ children, onInsertComponent, onMoveComponent, canAcceptDrop }) => {
-  // Estado del arrastre activo
   const [dragState, setDragState] = useState({
     isDragging: false,
     source: null, // 'palette' | 'canvas' | 'layers'
-    draggedItem: null, // { type, id?, etiqueta?, defaultProps?, ... }
-    hoverTarget: null  // { targetId, position: 'before' | 'after' | 'inside', orientation: 'vertical' | 'horizontal', isValid: boolean }
+    draggedItem: null,
+    hoverTarget: null
   });
 
+  // Ref sincronizada para evitar cierres obsoletos durante eventos nativos HTML5 DnD
+  const dragRef = useRef(dragState);
+
   const startDrag = useCallback((source, draggedItem) => {
-    setDragState({
+    const next = {
       isDragging: true,
       source,
       draggedItem,
       hoverTarget: null
-    });
+    };
+    dragRef.current = next;
+    setDragState(next);
   }, []);
 
   const updateHoverTarget = useCallback((hoverTarget) => {
     setDragState(prev => {
-      // Evitar re-renders si el hoverTarget es idéntico
       if (
         prev.hoverTarget?.targetId === hoverTarget?.targetId &&
         prev.hoverTarget?.position === hoverTarget?.position &&
@@ -30,42 +33,43 @@ export const DndProvider = ({ children, onInsertComponent, onMoveComponent, canA
       ) {
         return prev;
       }
-      return { ...prev, hoverTarget };
+      const next = { ...prev, hoverTarget };
+      dragRef.current = next;
+      return next;
     });
   }, []);
 
   const endDrag = useCallback(() => {
-    setDragState({
+    const next = {
       isDragging: false,
       source: null,
       draggedItem: null,
       hoverTarget: null
-    });
+    };
+    dragRef.current = next;
+    setDragState(next);
   }, []);
 
-  const handleDrop = useCallback((targetId, position = 'inside') => {
-    if (!dragState.isDragging || !dragState.draggedItem) {
+  const handleDrop = useCallback((targetId, position = 'inside', fallbackItem = null) => {
+    const current = dragRef.current;
+    const activeItem = current.draggedItem || fallbackItem;
+    const activeSource = current.source || (fallbackItem ? 'palette' : null);
+
+    if (!activeItem || !activeSource) {
       endDrag();
       return;
     }
 
-    const { source, draggedItem } = dragState;
-
-    // 1. Caso arrastre desde la biblioteca -> Inserción de nueva instancia
-    if (source === 'palette') {
-      if (onInsertComponent) {
-        onInsertComponent(draggedItem, targetId, position);
-      }
-    } 
-    // 2. Caso arrastre dentro del canvas o capas -> Movimiento de instancia existente
-    else if (source === 'canvas' || source === 'layers') {
-      if (onMoveComponent && draggedItem.id) {
-        onMoveComponent(draggedItem.id, targetId, position);
+    if (activeSource === 'palette') {
+      onInsertComponent?.(activeItem, targetId, position);
+    } else if (activeSource === 'canvas' || activeSource === 'layers') {
+      if (activeItem.id) {
+        onMoveComponent?.(activeItem.id, targetId, position);
       }
     }
 
     endDrag();
-  }, [dragState, onInsertComponent, onMoveComponent, endDrag]);
+  }, [onInsertComponent, onMoveComponent, endDrag]);
 
   return (
     <DndContext.Provider

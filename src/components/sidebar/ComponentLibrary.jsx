@@ -23,14 +23,18 @@ export const ComponentLibrary = ({
       : null;
 
   const handlePaletteDragStart = (e, item) => {
-    e.dataTransfer.setData('text/plain', item.type || item.tipo);
-    e.dataTransfer.effectAllowed = 'copy';
-    startDrag('palette', {
+    const payload = {
       tipo: item.type || item.tipo,
       etiqueta: item.name || item.etiqueta,
       defaultProps: item.defaultProps,
       esTriggerOverlay: item.esTriggerOverlay
-    });
+    };
+    e.dataTransfer.setData('text/plain', payload.tipo);
+    try {
+      e.dataTransfer.setData('application/x-prototipador-item', JSON.stringify(payload));
+    } catch {}
+    e.dataTransfer.effectAllowed = 'copyMove';
+    startDrag('palette', payload);
   };
 
   return (

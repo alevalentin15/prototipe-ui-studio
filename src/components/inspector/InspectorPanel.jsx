@@ -25,6 +25,8 @@ export const InspectorPanel = ({
   onCambiarModoTema,
   onActualizarColorTema,
   onActualizarVariables,
+  onActualizarReglas,
+  onAbrirVista,
   idComponenteSeleccionado,
   onSeleccionarComponente,
   onEliminarComponente
@@ -122,7 +124,15 @@ export const InspectorPanel = ({
           />
         )}
 
-        {pestanaInspector === 'programacion' && <ProgrammingTab proyectoActual={proyectoActual} onActualizarVariables={onActualizarVariables} />}
+        {pestanaInspector === 'programacion' && (
+          <ProgrammingTab
+            proyectoActual={proyectoActual}
+            onActualizarVariables={onActualizarVariables}
+            onActualizarReglas={onActualizarReglas}
+            onSeleccionarComponente={onSeleccionarComponente}
+            onAbrirVista={onAbrirVista}
+          />
+        )}
 
         {/* JERARQUÍA DE COMPONENTES DE LA VISTA */}
         {vistaActual && (

@@ -1,15 +1,17 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Icon } from '../common/Icon.jsx';
 import { LayoutRenderer } from '../../layouts/LayoutRenderer.jsx';
 import { DropIndicator } from '../../dnd/DropIndicator.jsx';
 import { useStudioDnd } from '../../dnd/DndContext.jsx';
 import { getComponentDefinition } from '../../registry/componentRegistry.js';
 import { resolveM3Color, resolveM3StyleValue } from '../../theme/materialTheme.js';
+import { evaluateComponentRulesVisibility } from '../../utils/logicUtils.js';
 
 export const CanvasRenderer = ({
   cmp: incomingCmp,
   vistaIdActual,
   runtimeVariables = {},
+  projectRules = [],
   onSetVariable,
   idComponenteSeleccionado,
   modoVistaPrevia,
@@ -49,6 +51,7 @@ export const CanvasRenderer = ({
   const [rangeEnd, setRangeEnd] = useState(Number(cmp.props?.valueEnd ?? 75));
   const [switchValue, setSwitchValue] = useState(Boolean(cmp.props?.checked));
   const [checkboxValue, setCheckboxValue] = useState(Boolean(cmp.props?.checked));
+  const [sliderValue, setSliderValue] = useState(Number(cmp.props?.value ?? 60));
 
   useEffect(() => setSelectedSegment(Number(cmp.props?.activo) || 0), [cmp.props?.activo]);
   useEffect(() => {
@@ -57,6 +60,7 @@ export const CanvasRenderer = ({
   }, [cmp.props?.valueStart, cmp.props?.valueEnd]);
   useEffect(() => setSwitchValue(Boolean(cmp.props?.checked)), [cmp.props?.checked]);
   useEffect(() => setCheckboxValue(Boolean(cmp.props?.checked)), [cmp.props?.checked]);
+  useEffect(() => setSliderValue(Number(cmp.props?.value ?? 60)), [cmp.props?.value]);
 
   const matchesVisibility = condition => {
     if (condition === undefined || condition === null || condition === '') return true;
@@ -78,7 +82,8 @@ export const CanvasRenderer = ({
       default: return true;
     }
   };
-  if (modoVistaPrevia && !matchesVisibility(cmp.props?.visibleWhen)) return null;
+  const ruleVisibility = evaluateComponentRulesVisibility(cmp.id, projectRules, runtimeVariables);
+  if (modoVistaPrevia && (!matchesVisibility(cmp.props?.visibleWhen) || ruleVisibility === false)) return null;
 
   const def = getComponentDefinition(cmp.tipo);
   const esContenedor = def?.isContainer || Boolean(cmp.hijos);
@@ -135,14 +140,33 @@ export const CanvasRenderer = ({
     transition: 'all 0.15s ease'
   };
 
+  const anchorAlignSelf = (() => {
+    if (cmp.props.alignSelf) return cmp.props.alignSelf;
+    const ap = cmp.props.anchorPoint;
+    if (!ap) return undefined;
+    if (ap.endsWith('-start')) return 'flex-start';
+    if (ap.endsWith('-end')) return 'flex-end';
+    if (ap === 'center' || ap.endsWith('-center')) return 'center';
+    return undefined;
+  })();
+
+  const isAbsolutePos = cmp.props.positionMode === 'absolute';
+
   const estiloWrapper = {
-    display: 'flex', flexDirection: 'column', position: 'relative', boxSizing: 'border-box',
+    display: 'flex', flexDirection: 'column',
+    position: isAbsolutePos ? 'absolute' : 'relative',
+    top: isAbsolutePos ? (cmp.props.top || '16px') : undefined,
+    left: isAbsolutePos ? (cmp.props.left || '16px') : undefined,
+    right: isAbsolutePos && cmp.props.right ? cmp.props.right : undefined,
+    bottom: isAbsolutePos && cmp.props.bottom ? cmp.props.bottom : undefined,
+    zIndex: isAbsolutePos ? Number(cmp.props.zIndex || 20) : undefined,
+    boxSizing: 'border-box',
     width: cmp.props.weight > 0 ? 'auto' : (cmp.props.fillMaxWidth ? '100%' : anchoCalculado), height: (cmp.props.weight > 0 || cmp.props.fillMaxHeight || cmp.props.height === '100%') ? '100%' : (cmp.props.height || 'auto'), minWidth: cmp.props.minWidth || 0,
     maxWidth: cmp.props.maxWidth || '100%', minHeight: 0, maxHeight: cmp.props.maxHeight || undefined,
     flexGrow: cmp.props.weight !== undefined ? Number(cmp.props.weight) : 0,
     flexBasis: Number(cmp.props.weight) > 0 ? 0 : undefined,
     flexShrink: cmp.props.shrink !== undefined ? Number(cmp.props.shrink) : 1,
-    alignSelf: cmp.props.alignSelf || undefined, margin: cmp.props.margin || 0
+    alignSelf: anchorAlignSelf, margin: cmp.props.margin || 0
   };
 
   // Manejo de clic
@@ -215,13 +239,22 @@ export const CanvasRenderer = ({
   };
 
   const handleElementDrop = (e) => {
-    if (modoVistaPrevia || !isDragging) return;
+    if (modoVistaPrevia) return;
     e.preventDefault();
     e.stopPropagation();
 
+    let fallbackItem = null;
+    try {
+      const raw = e.dataTransfer?.getData('application/x-prototipador-item');
+      if (raw) fallbackItem = JSON.parse(raw);
+    } catch {}
+
+    if (!isDragging && !fallbackItem) return;
+
     const isValid = canAcceptDrop ? canAcceptDrop(draggedItem?.id, cmp.id) : true;
-    if (isValid && hoverTarget?.targetId === cmp.id) {
-      handleDrop(cmp.id, hoverTarget.position || 'inside');
+    if (isValid) {
+      const pos = hoverTarget?.targetId === cmp.id ? (hoverTarget.position || 'inside') : (esContenedor ? 'inside' : 'after');
+      handleDrop(cmp.id, pos, fallbackItem);
     } else {
       endDrag();
     }
@@ -419,24 +452,59 @@ export const CanvasRenderer = ({
 
     case 'slider': {
       const colorSlider = resolveM3Color(cmp.props.color || 'primary', modoTema, paletaPersonalizada);
-      const val = Number(cmp.props.value || 50);
-      const min = Number(cmp.props.min || 0);
-      const max = Number(cmp.props.max || 100);
-      const pct = Math.min(100, Math.max(0, ((val - min) / (max - min)) * 100));
+      const sliderVar = cmp.props.variableName || getBoundVariable('value');
+      const min = Number(cmp.props.min ?? 0);
+      const max = Number(cmp.props.max ?? 100);
+      const step = Number(cmp.props.step ?? 1) || 1;
+      const rawVal = sliderVar && runtimeVariables[sliderVar] !== undefined
+        ? Number(runtimeVariables[sliderVar])
+        : (modoVistaPrevia ? sliderValue : Number(cmp.props.value ?? 60));
+      const val = Number.isFinite(rawVal) ? Math.min(max, Math.max(min, rawVal)) : min;
+      const pct = max > min ? Math.min(100, Math.max(0, ((val - min) / (max - min)) * 100)) : 0;
+
+      const handleSliderChange = (e) => {
+        e.stopPropagation();
+        const nextVal = Number(e.target.value);
+        if (sliderVar) {
+          onSetVariable?.(sliderVar, nextVal);
+        } else {
+          setSliderValue(nextVal);
+        }
+        if (modoVistaPrevia && cmp.accion) {
+          onEjecutarAccion?.(cmp.accion);
+        }
+      };
+
       elementoInterno = (
         <div style={estiloComun} onClick={handleClick} className="space-y-1.5 py-1">
           <div className="flex justify-between items-center text-xs">
             <span>{cmp.props.etiqueta || 'Control Deslizante'}</span>
-            <span className="font-mono text-[11px] font-semibold">{val}</span>
+            <span className="font-mono text-[11px] font-semibold">
+              {val}
+              {sliderVar ? <span className="ml-1 text-[9px] text-violet-400">({sliderVar})</span> : null}
+            </span>
           </div>
-          <div className="relative w-full h-4 flex items-center">
-            <div className="w-full h-1.5 bg-slate-400/30 rounded-full overflow-hidden">
-              <div style={{ width: `${pct}%`, background: colorSlider }} className="h-full rounded-full" />
+          <div className="relative w-full h-5 flex items-center">
+            <div className="w-full h-1.5 bg-slate-400/30 rounded-full overflow-hidden pointer-events-none">
+              <div style={{ width: `${pct}%`, background: colorSlider }} className="h-full rounded-full transition-[width] duration-75" />
             </div>
             <div
               style={{ left: `calc(${pct}% - 8px)`, background: colorSlider }}
-              className="absolute w-4 h-4 rounded-full shadow ring-2 ring-white cursor-pointer"
+              className="absolute w-4 h-4 rounded-full shadow ring-2 ring-white pointer-events-none transition-[left] duration-75"
             />
+            {modoVistaPrevia && (
+              <input
+                type="range"
+                min={min}
+                max={max}
+                step={step}
+                value={val}
+                onChange={handleSliderChange}
+                onClick={(e) => e.stopPropagation()}
+                onPointerDown={(e) => e.stopPropagation()}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+              />
+            )}
           </div>
         </div>
       );
@@ -558,26 +626,47 @@ export const CanvasRenderer = ({
     case 'appbar': {
       const barBg = resolveM3Color(cmp.props.bg || 'surface', modoTema, paletaPersonalizada);
       const barColor = resolveM3Color(cmp.props.textColor || 'onSurface', modoTema, paletaPersonalizada);
+      const titleAlign = cmp.props.titleAlign || 'left';
+      const titleJustify = titleAlign === 'center' ? 'justify-center text-center' : titleAlign === 'right' ? 'justify-end text-right' : 'justify-start text-left';
+      const titleNode = cmp.props.showTitle !== false && cmp.props.titleType !== 'none' && (
+        cmp.props.titleType === 'image'
+          ? <img src={cmp.props.titleImage || ''} alt={toDisplayValue(cmp.props.titulo || 'Title')} className="max-h-8 max-w-36 object-contain" />
+          : cmp.props.titleType === 'icon'
+            ? <Icon name={cmp.props.titleIcon || 'home'} className="w-5 h-5" />
+            : <span className="font-semibold text-sm truncate">{toDisplayValue(cmp.props.titulo)}</span>
+      );
       elementoInterno = (
         <div
           style={{
             ...estiloComun,
             background: barBg,
             color: barColor,
-            borderRadius: cmp.props.borderRadius || '0px'
+            borderRadius: cmp.props.borderRadius || '0px',
+            display: 'grid',
+            gridTemplateColumns: 'minmax(32px, auto) 1fr minmax(32px, auto)',
+            alignItems: 'center',
+            gap: '8px'
           }}
           onClick={handleClick}
-          className="flex items-center justify-between px-4 py-3 shadow-sm border-b border-slate-700/20"
+          className="px-4 py-3 shadow-sm border-b border-slate-700/20"
         >
-          <div className="flex items-center gap-3">
-            {cmp.props.showNavigationIcon !== false && <button className="p-1 rounded-full hover:bg-slate-500/10 transition" type="button" onClick={e => { e.stopPropagation(); if (modoVistaPrevia && cmp.accion) onEjecutarAccion(cmp.accion); else if (!modoVistaPrevia) onSeleccionarComponente(cmp.id); }}>
-              <Icon name={cmp.props.navigationIcon || 'menu'} className="w-5 h-5" />
-            </button>}
-{cmp.props.showTitle !== false && cmp.props.titleType !== 'none' && (cmp.props.titleType === 'image' ? <img src={cmp.props.titleImage || ''} alt={toDisplayValue(cmp.props.titulo || 'Title')} className="max-h-8 max-w-36 object-contain" /> : cmp.props.titleType === 'icon' ? <Icon name={cmp.props.titleIcon || 'home'} className="w-5 h-5" /> : <span className="font-semibold text-sm truncate">{toDisplayValue(cmp.props.titulo)}</span>)}
+          <div className="flex items-center justify-start">
+            {cmp.props.showNavigationIcon !== false && (
+              <button className="p-1 rounded-full hover:bg-slate-500/10 transition" type="button" onClick={e => { e.stopPropagation(); if (modoVistaPrevia && cmp.accion) onEjecutarAccion(cmp.accion); else if (!modoVistaPrevia) onSeleccionarComponente(cmp.id); }}>
+                <Icon name={cmp.props.navigationIcon || 'menu'} className="w-5 h-5" />
+              </button>
+            )}
           </div>
-          {cmp.props.showActionIcon !== false && <button className="p-1 rounded-full hover:bg-slate-500/10 transition" type="button" onClick={e => { e.stopPropagation(); if (modoVistaPrevia && cmp.accion) onEjecutarAccion(cmp.accion); else if (!modoVistaPrevia) onSeleccionarComponente(cmp.id); }}>
-            <Icon name={cmp.props.actionIcon || 'moreVertical'} className="w-5 h-5" />
-          </button>}
+          <div className={`flex items-center min-w-0 ${titleJustify}`}>
+            {titleNode}
+          </div>
+          <div className="flex items-center justify-end">
+            {cmp.props.showActionIcon !== false && (
+              <button className="p-1 rounded-full hover:bg-slate-500/10 transition" type="button" onClick={e => { e.stopPropagation(); if (modoVistaPrevia && cmp.accion) onEjecutarAccion(cmp.accion); else if (!modoVistaPrevia) onSeleccionarComponente(cmp.id); }}>
+                <Icon name={cmp.props.actionIcon || 'moreVertical'} className="w-5 h-5" />
+              </button>
+            )}
+          </div>
         </div>
       );
       break;
@@ -1003,6 +1092,7 @@ export const CanvasRenderer = ({
                   cmp={hijo}
                   vistaIdActual={vistaIdActual}
                   runtimeVariables={runtimeVariables}
+                  projectRules={projectRules}
                   onSetVariable={onSetVariable}
                   idComponenteSeleccionado={idComponenteSeleccionado}
                   modoVistaPrevia={modoVistaPrevia}

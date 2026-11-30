@@ -3,6 +3,7 @@ import { Icon } from '../common/Icon.jsx';
 import { CanvasTabs } from './CanvasTabs.jsx';
 import { CanvasToolbar } from './CanvasToolbar.jsx';
 import { DeviceFrame } from './DeviceFrame.jsx';
+import { useStudioDnd } from '../../dnd/DndContext.jsx';
 
 export const CanvasArea = ({
   pestanasAbiertas,
@@ -34,6 +35,7 @@ export const CanvasArea = ({
   onConfirmDialogo
 }) => {
   const pinchStart = useRef(null);
+  const { isDragging, handleDrop, updateHoverTarget } = useStudioDnd();
   const activeProject = proyectos.find(project => project.id === pestanasAbiertas[pestanaActiva]?.proyectoId);
   const matchesScope = (component, viewId) => {
     const scope = component.props?.applyToScreens || 'current';
@@ -111,6 +113,28 @@ export const CanvasArea = ({
       <div
         className="flex-1 overflow-auto p-8 flex justify-center items-start bg-grid-pattern cursor-default"
         onClick={() => !modoVistaPrevia && onSeleccionarComponente('canvas')}
+        onDragOver={(e) => {
+          if (modoVistaPrevia || !vistaActual) return;
+          if (!isDragging && !e.dataTransfer?.types?.includes('application/x-prototipador-item')) return;
+          e.preventDefault();
+          updateHoverTarget({
+            targetId: 'canvas-root',
+            position: 'inside',
+            orientation: vistaActual.direccion === 'row' ? 'horizontal' : 'vertical',
+            isValid: true
+          });
+        }}
+        onDrop={(e) => {
+          if (modoVistaPrevia || !vistaActual) return;
+          e.preventDefault();
+          let fallbackItem = null;
+          try {
+            const raw = e.dataTransfer?.getData('application/x-prototipador-item');
+            if (raw) fallbackItem = JSON.parse(raw);
+          } catch {}
+          if (!isDragging && !fallbackItem) return;
+          handleDrop('canvas-root', 'inside', fallbackItem);
+        }}
         onWheelCapture={handleCanvasWheel}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
@@ -138,6 +162,7 @@ export const CanvasArea = ({
               vistaActual={vistaActual}
               vistaIdActual={pestanasAbiertas[pestanaActiva]?.vistaId}
               runtimeVariables={runtimeVariables}
+              projectRules={activeProject?.reglas || []}
               onSetVariable={onSetVariable}
               sharedTopBar={sharedTopBar}
               sharedBottomBar={sharedBottomBar}
