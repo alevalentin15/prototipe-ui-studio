@@ -6,6 +6,7 @@
 
 export const COMPONENT_CATEGORIES = {
   LAYOUTS: 'Layouts',
+  FORMAS: 'Formas',
   TEXTO: 'Texto',
   ACCIONES: 'Acciones',
   ENTRADAS: 'Entradas',
@@ -196,7 +197,7 @@ export const COMPONENT_DEFINITIONS = {
     name: 'NavigationBar (Barra Inferior)',
     category: COMPONENT_CATEGORIES.NAVEGACION,
     icon: 'home',
-    description: 'Barra de navegación inferior con destinos principales y píldora activa.',
+    description: 'Barra de navegación inferior con destinos principales, fondo, borde y sombra.',
     isContainer: false,
     defaultProps: {
       items: 'Inicio:home, Buscar:search, Perfil:user',
@@ -213,6 +214,12 @@ export const COMPONENT_DEFINITIONS = {
       activeLabelColor: 'primary',
       inactiveLabelColor: 'onSurfaceVariant',
       showLabels: true,
+      borderRadius: '16px',
+      borderWidth: '1px',
+      borderStyle: 'solid',
+      borderColor: 'outlineVariant',
+      elevation: 2,
+      boxShadow: '',
       padding: '8px 12px',
       margin: '0',
       width: '100%',
@@ -785,10 +792,133 @@ Object.assign(COMPONENT_DEFINITIONS, {
     name: 'Navigation Rail', icon: 'layers', propertySections: ['contenido_navigationrail', 'dimensiones', 'espaciado', 'estilos'],
     defaultProps: { items: 'Inicio:home, Buscar:search, Guardados:heart, Perfil:user', activo: 0, bg: 'surface', textColor: 'onSurfaceVariant', activeColor: 'secondaryContainer', width: '80px', padding: '12px 8px' }
   }),
-  BottomAppBar: definirComponenteBloque3('BottomAppBar', COMPONENT_CATEGORIES.NAVEGACION, {
-    name: 'Bottom App Bar', icon: 'layers', propertySections: ['contenido_navigationbar', 'dimensiones', 'espaciado', 'estilos'],
-    defaultProps: { items: 'menu:menu, buscar:search, agregar:plus', activo: 0, navigationStyle: 'pill', showLabels: false, bg: 'surface', textColor: 'onSurfaceVariant', activeColor: 'primary', activeContainer: 'secondaryContainer', activeIconColor: 'onSecondaryContainer', activeLabelColor: 'primary', inactiveIconColor: 'onSurfaceVariant', inactiveLabelColor: 'onSurfaceVariant', width: '100%', padding: '12px 16px', borderRadius: '16px', fixedPosition: 'bottom', applyToScreens: 'current' }
-  })
+
+  // ==================== FORMAS (ESTILO FIGMA) ====================
+  Rectangle: {
+    type: 'Rectangle',
+    aliases: ['rectangle', 'rectangulo', 'rect'],
+    name: 'Rectángulo',
+    category: COMPONENT_CATEGORIES.FORMAS,
+    icon: 'square',
+    description: 'Forma rectangular personalizable con relleno, borde, radio, rotación y sombra.',
+    isContainer: false,
+    isShape: true,
+    defaultProps: {
+      width: '140px',
+      height: '90px',
+      bg: 'primaryContainer',
+      borderColor: 'outline',
+      borderWidth: '0px',
+      borderStyle: 'solid',
+      borderRadius: '12px',
+      rotation: 0,
+      elevation: 0,
+      boxShadow: '',
+      opacity: 1,
+      padding: '0',
+      margin: '0'
+    },
+    propertySections: ['contenido_forma', 'dimensiones', 'espaciado', 'estilos']
+  },
+
+  Circle: {
+    type: 'Circle',
+    aliases: ['circle', 'ellipse', 'circulo', 'elipse'],
+    name: 'Elipse / Círculo',
+    category: COMPONENT_CATEGORIES.FORMAS,
+    icon: 'circle',
+    description: 'Círculo o elipse vectorial con relleno, borde, rotación y sombra.',
+    isContainer: false,
+    isShape: true,
+    defaultProps: {
+      width: '96px',
+      height: '96px',
+      bg: 'secondaryContainer',
+      borderColor: 'outline',
+      borderWidth: '0px',
+      borderStyle: 'solid',
+      borderRadius: '50%',
+      rotation: 0,
+      elevation: 0,
+      boxShadow: '',
+      opacity: 1,
+      padding: '0',
+      margin: '0'
+    },
+    propertySections: ['contenido_forma', 'dimensiones', 'espaciado', 'estilos']
+  },
+
+  Line: {
+    type: 'Line',
+    aliases: ['line', 'linea'],
+    name: 'Línea',
+    category: COMPONENT_CATEGORIES.FORMAS,
+    icon: 'minus',
+    description: 'Línea recta configurable en grosor, estilo, color y ángulo de rotación.',
+    isContainer: false,
+    isShape: true,
+    defaultProps: {
+      width: '160px',
+      height: '2px',
+      strokeWidth: '2px',
+      borderColor: 'outline',
+      borderStyle: 'solid',
+      rotation: 0,
+      opacity: 1,
+      padding: '0',
+      margin: '4px 0'
+    },
+    propertySections: ['contenido_forma', 'dimensiones', 'espaciado']
+  },
+
+  Triangle: {
+    type: 'Triangle',
+    aliases: ['triangle', 'triangulo'],
+    name: 'Triángulo',
+    category: COMPONENT_CATEGORIES.FORMAS,
+    icon: 'triangle',
+    description: 'Triángulo SVG escalable con relleno, trazo, rotación y sombra.',
+    isContainer: false,
+    isShape: true,
+    defaultProps: {
+      width: '100px',
+      height: '90px',
+      bg: 'primary',
+      borderColor: 'outline',
+      borderWidth: '0px',
+      rotation: 0,
+      elevation: 0,
+      opacity: 1,
+      padding: '0',
+      margin: '0'
+    },
+    propertySections: ['contenido_forma', 'dimensiones', 'espaciado', 'estilos']
+  },
+
+  Star: {
+    type: 'Star',
+    aliases: ['star', 'estrella'],
+    name: 'Estrella',
+    category: COMPONENT_CATEGORIES.FORMAS,
+    icon: 'star',
+    description: 'Estrella SVG personalizable en puntas, relleno, borde y rotación.',
+    isContainer: false,
+    isShape: true,
+    defaultProps: {
+      width: '96px',
+      height: '96px',
+      bg: 'primary',
+      borderColor: 'outline',
+      borderWidth: '0px',
+      starPoints: 5,
+      rotation: 0,
+      elevation: 0,
+      opacity: 1,
+      padding: '0',
+      margin: '0'
+    },
+    propertySections: ['contenido_forma', 'dimensiones', 'espaciado', 'estilos']
+  }
 });
 
 export const getComponentDefinition = (tipo) => {

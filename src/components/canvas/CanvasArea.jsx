@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Icon } from '../common/Icon.jsx';
 import { CanvasTabs } from './CanvasTabs.jsx';
 import { CanvasToolbar } from './CanvasToolbar.jsx';
@@ -35,6 +35,9 @@ export const CanvasArea = ({
   onConfirmDialogo
 }) => {
   const pinchStart = useRef(null);
+  const canvasViewportRef = useRef(null);
+  const nivelZoomRef = useRef(nivelZoom);
+  nivelZoomRef.current = nivelZoom;
   const { isDragging, handleDrop, updateHoverTarget } = useStudioDnd();
   const activeProject = proyectos.find(project => project.id === pestanasAbiertas[pestanaActiva]?.proyectoId);
   const matchesScope = (component, viewId) => {
@@ -49,7 +52,7 @@ export const CanvasArea = ({
     for (const view of activeProject?.vistas || []) for (const component of view.componentes || []) {
       const type = String(component.tipo).toLowerCase();
       const top = ['topappbar', 'appbar'].includes(type);
-      const bottom = ['navigationbar', 'bottomnav', 'bottomappbar'].includes(type);
+      const bottom = ['navigationbar', 'bottomnav'].includes(type);
       if ((kind === 'top' ? top : bottom) && matchesScope(component, pestanasAbiertas[pestanaActiva]?.vistaId)) return { component, sourceViewId: view.id };
     }
     return null;
@@ -60,34 +63,56 @@ export const CanvasArea = ({
   const frameHeight = vistaActual?.fitContent ? null : (vistaActual?.alto || 812);
   const zoomRatio = nivelZoom / 100;
 
-  const handleCanvasWheel = (e) => {
-    // Trackpad pinch emite Ctrl+wheel en Chromium; Ctrl+wheel también sirve con mouse.
-    if (!e.ctrlKey && !e.metaKey) return;
-    e.preventDefault();
-    onCambiarZoom(Math.min(200, Math.max(25, Math.round(nivelZoom * Math.exp(-e.deltaY * 0.01)))));
-  };
-
   const touchDistance = (touches) => Math.hypot(
     touches[0].clientX - touches[1].clientX,
     touches[0].clientY - touches[1].clientY
   );
 
-  const handleTouchStart = (e) => {
-    if (e.touches.length === 2) {
-      pinchStart.current = { distance: touchDistance(e.touches), zoom: nivelZoom };
-    }
-  };
+  useEffect(() => {
+    const viewport = canvasViewportRef.current;
+    if (!viewport) return;
 
-  const handleTouchMove = (e) => {
-    if (e.touches.length !== 2 || !pinchStart.current) return;
-    e.preventDefault();
-    const ratio = touchDistance(e.touches) / pinchStart.current.distance;
-    onCambiarZoom(Math.min(200, Math.max(25, Math.round(pinchStart.current.zoom * ratio))));
-  };
+    const handleWheel = (e) => {
+      // Trackpad pinch emite Ctrl+wheel en Chromium; Ctrl/Cmd+wheel también sirve con mouse.
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const nextZoom = Math.min(200, Math.max(25, Math.round(nivelZoomRef.current * Math.exp(-e.deltaY * 0.01))));
+      onCambiarZoom(nextZoom);
+    };
 
-  const handleTouchEnd = () => {
-    pinchStart.current = null;
-  };
+    const handleTouchStart = (e) => {
+      if (e.touches.length === 2) {
+        pinchStart.current = { distance: touchDistance(e.touches), zoom: nivelZoomRef.current };
+      }
+    };
+
+    const handleTouchMove = (e) => {
+      if (e.touches.length !== 2 || !pinchStart.current) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const ratio = touchDistance(e.touches) / pinchStart.current.distance;
+      onCambiarZoom(Math.min(200, Math.max(25, Math.round(pinchStart.current.zoom * ratio))));
+    };
+
+    const handleTouchEnd = () => {
+      pinchStart.current = null;
+    };
+
+    viewport.addEventListener('wheel', handleWheel, { passive: false });
+    viewport.addEventListener('touchstart', handleTouchStart, { passive: true });
+    viewport.addEventListener('touchmove', handleTouchMove, { passive: false });
+    viewport.addEventListener('touchend', handleTouchEnd, { passive: true });
+    viewport.addEventListener('touchcancel', handleTouchEnd, { passive: true });
+
+    return () => {
+      viewport.removeEventListener('wheel', handleWheel);
+      viewport.removeEventListener('touchstart', handleTouchStart);
+      viewport.removeEventListener('touchmove', handleTouchMove);
+      viewport.removeEventListener('touchend', handleTouchEnd);
+      viewport.removeEventListener('touchcancel', handleTouchEnd);
+    };
+  }, [onCambiarZoom]);
 
   return (
     <main className="flex-1 flex flex-col bg-slate-950 overflow-hidden relative">
@@ -111,6 +136,7 @@ export const CanvasArea = ({
 
       {/* Superficie del Lienzo / Canvas */}
       <div
+        ref={canvasViewportRef}
         className="flex-1 overflow-auto p-8 flex justify-center items-start bg-grid-pattern cursor-default"
         onClick={() => !modoVistaPrevia && onSeleccionarComponente('canvas')}
         onDragOver={(e) => {
@@ -135,10 +161,6 @@ export const CanvasArea = ({
           if (!isDragging && !fallbackItem) return;
           handleDrop('canvas-root', 'inside', fallbackItem);
         }}
-        onWheelCapture={handleCanvasWheel}
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
         style={{ touchAction: 'pan-x pan-y' }}
       >
         {vistaActual ? (

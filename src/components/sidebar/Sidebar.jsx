@@ -8,6 +8,7 @@ export const Sidebar = ({
   pestanaActual,
   onCrearProyecto,
   onAgregarVista,
+  onRenombrarVista,
   onEliminarProyecto,
   onEliminarVista,
   onAbrirPestana,
@@ -24,6 +25,7 @@ export const Sidebar = ({
         pestanaActual={pestanaActual}
         onCrearProyecto={onCrearProyecto}
         onAgregarVista={onAgregarVista}
+        onRenombrarVista={onRenombrarVista}
         onEliminarProyecto={onEliminarProyecto}
         onEliminarVista={onEliminarVista}
         onAbrirPestana={onAbrirPestana}

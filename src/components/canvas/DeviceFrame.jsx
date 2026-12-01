@@ -266,7 +266,7 @@ export const DeviceFrame = ({
             </p>
           </div>
         ) : (
-          vistaActual.componentes.filter(cmp => cmp.id !== localTopBar?.id && cmp.id !== localBottomBar?.id && !(['topappbar', 'appbar', 'navigationbar', 'bottomnav', 'bottomappbar'].includes(String(cmp.tipo).toLowerCase()) && ['all', 'selected'].includes(cmp.props?.applyToScreens))).map(cmp => (
+          vistaActual.componentes.filter(cmp => cmp.id !== localTopBar?.id && cmp.id !== localBottomBar?.id && !(['topappbar', 'appbar', 'navigationbar', 'bottomnav'].includes(String(cmp.tipo).toLowerCase()) && ['all', 'selected'].includes(cmp.props?.applyToScreens))).map(cmp => (
             <CanvasRenderer
               key={cmp.id}
               cmp={cmp}

@@ -87,6 +87,7 @@ export const CanvasRenderer = ({
 
   const def = getComponentDefinition(cmp.tipo);
   const esContenedor = def?.isContainer || Boolean(cmp.hijos);
+  const esForma = Boolean(def?.isShape) || ['rectangle', 'rectangulo', 'circle', 'ellipse', 'circulo', 'elipse', 'line', 'linea', 'triangle', 'triangulo', 'star', 'estrella'].includes(String(cmp.tipo).toLowerCase());
   const esSeleccionado = idComponenteSeleccionado === cmp.id && !modoVistaPrevia;
 
   // Determinar la orientaciÃ³n interna para sus hijos
@@ -112,6 +113,22 @@ export const CanvasRenderer = ({
   const tieneMargen = cmp.props.margin && cmp.props.margin !== '0' && cmp.props.margin !== '0px';
   const anchoCalculado = (cmp.props.width === '100%' && tieneMargen) ? 'auto' : (cmp.props.width || cmp.props.ancho || (esContenedor ? '100%' : 'auto'));
 
+  const resolvedBorder = (() => {
+    if (cmp.props.border) return resolveM3StyleValue(cmp.props.border, modoTema, paletaPersonalizada);
+    const bw = cmp.props.borderWidth;
+    if (bw && bw !== '0' && bw !== '0px' && bw !== 'none') {
+      const bCol = resolveM3Color(cmp.props.borderColor || 'outline', modoTema, paletaPersonalizada);
+      return `${bw} ${cmp.props.borderStyle || 'solid'} ${bCol}`;
+    }
+    return undefined;
+  })();
+
+  const resolvedShadow = cmp.props.boxShadow
+    ? cmp.props.boxShadow
+    : (Number(cmp.props.elevation) > 0
+      ? `0 ${Number(cmp.props.elevation)}px ${Number(cmp.props.elevation) * 2}px rgba(0,0,0,.16)`
+      : undefined);
+
   const estiloComun = {
     padding: cmp.props.padding ?? (esContenedor ? '16px' : '0'),
     margin: 0,
@@ -130,9 +147,10 @@ export const CanvasRenderer = ({
     minHeight: cmp.props.minHeight || (esContenedor ? '50px' : undefined),
     maxHeight: cmp.props.maxHeight || undefined,
     boxSizing: 'border-box',
-    border: resolveM3StyleValue(cmp.props.border, modoTema, paletaPersonalizada) || undefined,
-    boxShadow: cmp.props.elevation ? `0 ${Number(cmp.props.elevation)}px ${Number(cmp.props.elevation) * 2}px rgba(0,0,0,.16)` : undefined,
+    border: resolvedBorder,
+    boxShadow: resolvedShadow,
     opacity: cmp.props.opacity !== undefined ? cmp.props.opacity : 1,
+    transform: Number(cmp.props.rotation) ? `rotate(${Number(cmp.props.rotation)}deg)` : undefined,
     position: 'relative',
     flexGrow: 0,
     flexShrink: 0,
@@ -696,11 +714,16 @@ export const CanvasRenderer = ({
         <div
           style={{
             ...estiloComun,
-            background: navBg,
-            borderRadius: cmp.props.borderRadius || '16px'
+            background: cmp.props.gradient || navBg,
+            backgroundImage: cmp.props.gradient || undefined,
+            borderRadius: cmp.props.borderRadius ?? '16px',
+            border: resolvedBorder || '1px solid rgba(100,116,139,0.2)',
+            boxShadow: cmp.props.boxShadow === 'none'
+              ? 'none'
+              : (resolvedShadow || '0 2px 8px rgba(0,0,0,0.10)')
           }}
           onClick={handleClick}
-          className="flex items-center justify-around py-2 px-1 shadow border-t border-slate-700/20"
+          className="flex items-center justify-around py-2 px-1"
         >
           {itemsList.map((item, idx) => {
             const isSelected = item.viewId ? item.viewId === vistaIdActual : idx === activoIdx;
@@ -767,38 +790,6 @@ export const CanvasRenderer = ({
             </div>;
           })}
         </nav>
-      );
-      break;
-    }
-
-    case 'bottomappbar': {
-      const rawItems = String(cmp.props.items || 'menu:menu, buscar:search, agregar:plus');
-      const items = rawItems.split(',').map(entry => {
-        const [label, icon, viewId] = entry.trim().split(':');
-        return { label: label || 'AcciÃ³n', icon: icon || 'menu', viewId: viewId?.trim() };
-      });
-      const barBg = resolveM3Color(cmp.props.bg || 'surface', modoTema, paletaPersonalizada);
-      const fabBg = resolveM3Color('primaryContainer', modoTema, paletaPersonalizada);
-      const fabText = resolveM3Color('onPrimaryContainer', modoTema, paletaPersonalizada);
-      const navStyle = cmp.props.navigationStyle || 'pill';
-      const activeContainer = resolveM3Color(cmp.props.activeContainer || 'secondaryContainer', modoTema, paletaPersonalizada);
-      const activeIcon = resolveM3Color(cmp.props.activeIconColor || 'onSecondaryContainer', modoTema, paletaPersonalizada);
-      const inactiveIcon = resolveM3Color(cmp.props.inactiveIconColor || cmp.props.textColor || 'onSurfaceVariant', modoTema, paletaPersonalizada);
-      const activeLabel = resolveM3Color(cmp.props.activeLabelColor || cmp.props.activeColor || 'primary', modoTema, paletaPersonalizada);
-      const inactiveLabel = resolveM3Color(cmp.props.inactiveLabelColor || cmp.props.textColor || 'onSurfaceVariant', modoTema, paletaPersonalizada);
-      const colorActive = resolveM3Color(cmp.props.activeColor || 'primary', modoTema, paletaPersonalizada);
-      const activeIndex = Number(cmp.props.activo || 0);
-      elementoInterno = (
-        <div style={{ ...estiloComun, background: barBg, display: 'flex', justifyContent: 'space-around', alignItems: 'center' }} onClick={handleClick}>
-          {items.map((item, index) => {
-            const selected = item.viewId ? item.viewId === vistaIdActual : index === activeIndex;
-            return <button type="button" key={`${item.label}-${index}`} onClick={e => { e.stopPropagation(); if (modoVistaPrevia && item.viewId) onEjecutarAccion({ tipo: 'navegar', vistaId: item.viewId }); else if (!modoVistaPrevia) onSeleccionarComponente(cmp.id); }} className="min-w-0 flex-1 flex flex-col items-center justify-center gap-1 py-1 rounded-full hover:bg-slate-500/10" title={item.label}>
-              <span style={{ background: selected && navStyle !== 'color' ? activeContainer : 'transparent', color: selected ? (navStyle === 'color' ? colorActive : activeIcon) : inactiveIcon }} className={`shrink-0 mx-auto rounded-full flex items-center justify-center ${navStyle === 'icon' ? 'w-9 h-9' : 'w-16 h-8'}`}><Icon name={item.icon} className="w-5 h-5" /></span>
-              {cmp.props.showLabels && <span style={{ color: selected ? activeLabel : inactiveLabel }} className="max-w-full truncate text-[10px]">{item.label}</span>}
-            </button>;
-          })}
-          <button type="button" style={{ background: fabBg, color: fabText }} className="w-14 h-14 -mt-8 rounded-2xl shadow-lg" title="AcciÃ³n principal"><Icon name="plus" className="w-6 h-6" /></button>
-        </div>
       );
       break;
     }
@@ -1074,6 +1065,139 @@ export const CanvasRenderer = ({
       break;
     }
 
+    // ==================== FORMAS (ESTILO FIGMA) ====================
+    case 'rectangle':
+    case 'rectangulo':
+    case 'rect': {
+      elementoInterno = (
+        <div
+          onClick={handleClick}
+          style={{
+            ...estiloComun,
+            width: cmp.props.width || '140px',
+            height: cmp.props.height || '90px',
+            borderRadius: cmp.props.borderRadius ?? '12px'
+          }}
+        />
+      );
+      break;
+    }
+
+    case 'circle':
+    case 'ellipse':
+    case 'circulo':
+    case 'elipse': {
+      elementoInterno = (
+        <div
+          onClick={handleClick}
+          style={{
+            ...estiloComun,
+            width: cmp.props.width || '96px',
+            height: cmp.props.height || '96px',
+            borderRadius: cmp.props.borderRadius || '50%'
+          }}
+        />
+      );
+      break;
+    }
+
+    case 'line':
+    case 'linea': {
+      const lineStroke = resolveM3Color(cmp.props.borderColor || 'outline', modoTema, paletaPersonalizada);
+      const lineThickness = cmp.props.strokeWidth || cmp.props.height || '2px';
+      elementoInterno = (
+        <div
+          onClick={handleClick}
+          style={{
+            width: cmp.props.width || '160px',
+            height: 'auto',
+            padding: '6px 0',
+            transform: Number(cmp.props.rotation) ? `rotate(${Number(cmp.props.rotation)}deg)` : undefined,
+            opacity: cmp.props.opacity !== undefined ? cmp.props.opacity : 1,
+            cursor: modoVistaPrevia ? 'pointer' : 'default'
+          }}
+        >
+          <div
+            style={{
+              width: '100%',
+              borderTop: `${lineThickness} ${cmp.props.borderStyle || 'solid'} ${lineStroke}`
+            }}
+          />
+        </div>
+      );
+      break;
+    }
+
+    case 'triangle':
+    case 'triangulo': {
+      const fillCol = resolveM3Color(cmp.props.bg || 'primary', modoTema, paletaPersonalizada);
+      const strokeCol = resolveM3Color(cmp.props.borderColor || 'outline', modoTema, paletaPersonalizada);
+      const strokeW = Number.parseFloat(cmp.props.borderWidth) || 0;
+      elementoInterno = (
+        <svg
+          onClick={handleClick}
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          style={{
+            width: cmp.props.width || '100px',
+            height: cmp.props.height || '90px',
+            opacity: cmp.props.opacity !== undefined ? cmp.props.opacity : 1,
+            transform: Number(cmp.props.rotation) ? `rotate(${Number(cmp.props.rotation)}deg)` : undefined,
+            filter: resolvedShadow ? `drop-shadow(0 4px 6px rgba(0,0,0,0.25))` : undefined,
+            display: 'block',
+            cursor: modoVistaPrevia ? 'pointer' : 'default'
+          }}
+        >
+          <polygon
+            points="50,4 96,96 4,96"
+            fill={fillCol}
+            stroke={strokeW > 0 ? strokeCol : 'none'}
+            strokeWidth={strokeW}
+            strokeLinejoin="round"
+          />
+        </svg>
+      );
+      break;
+    }
+
+    case 'star':
+    case 'estrella': {
+      const fillCol = resolveM3Color(cmp.props.bg || 'primary', modoTema, paletaPersonalizada);
+      const strokeCol = resolveM3Color(cmp.props.borderColor || 'outline', modoTema, paletaPersonalizada);
+      const strokeW = Number.parseFloat(cmp.props.borderWidth) || 0;
+      const spikes = Math.max(3, Math.min(12, Number(cmp.props.starPoints || 5)));
+      const pts = Array.from({ length: spikes * 2 }, (_, i) => {
+        const angle = (Math.PI / spikes) * i - Math.PI / 2;
+        const r = i % 2 === 0 ? 46 : 20;
+        return `${(50 + Math.cos(angle) * r).toFixed(1)},${(50 + Math.sin(angle) * r).toFixed(1)}`;
+      }).join(' ');
+      elementoInterno = (
+        <svg
+          onClick={handleClick}
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          style={{
+            width: cmp.props.width || '96px',
+            height: cmp.props.height || '96px',
+            opacity: cmp.props.opacity !== undefined ? cmp.props.opacity : 1,
+            transform: Number(cmp.props.rotation) ? `rotate(${Number(cmp.props.rotation)}deg)` : undefined,
+            filter: resolvedShadow ? `drop-shadow(0 4px 6px rgba(0,0,0,0.25))` : undefined,
+            display: 'block',
+            cursor: modoVistaPrevia ? 'pointer' : 'default'
+          }}
+        >
+          <polygon
+            points={pts}
+            fill={fillCol}
+            stroke={strokeW > 0 ? strokeCol : 'none'}
+            strokeWidth={strokeW}
+            strokeLinejoin="round"
+          />
+        </svg>
+      );
+      break;
+    }
+
     // Contenedores y Layouts (Box, Row, Column, Card, etc.)
     case 'box':
     case 'row':
@@ -1183,7 +1307,7 @@ export const CanvasRenderer = ({
       )}
 
       {elementoInterno}
-      {!modoVistaPrevia && esSeleccionado && esContenedor && <div className="absolute inset-0 pointer-events-none z-30">
+      {!modoVistaPrevia && esSeleccionado && (esContenedor || esForma) && <div className="absolute inset-0 pointer-events-none z-30">
         {['n','s','e','w','ne','nw','se','sw'].map(edge => <button key={edge} type="button" aria-label={`Resize ${edge}`} className={`pointer-events-auto absolute h-2.5 w-2.5 rounded-sm border border-white bg-blue-500 shadow ${edge.includes('n') ? 'top-[-5px]' : edge.includes('s') ? 'bottom-[-5px]' : 'top-1/2 -translate-y-1/2'} ${edge.includes('w') ? 'left-[-5px]' : edge.includes('e') ? 'right-[-5px]' : 'left-1/2 -translate-x-1/2'} ${edge.length === 1 ? (edge === 'n' || edge === 's' ? 'cursor-ns-resize' : 'cursor-ew-resize') : edge === 'ne' || edge === 'sw' ? 'cursor-nesw-resize' : 'cursor-nwse-resize'}`} onPointerDown={event => {
           event.preventDefault(); event.stopPropagation();
           const host = event.currentTarget.parentElement.parentElement;

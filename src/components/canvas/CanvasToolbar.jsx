@@ -40,7 +40,14 @@ export const CanvasToolbar = ({
           >
             -
           </button>
-          <span className="w-10 text-center">{nivelZoom}%</span>
+          <button
+            type="button"
+            onClick={() => onCambiarZoom(100)}
+            className="w-10 text-center hover:text-white transition"
+            title="Restablecer zoom al 100%"
+          >
+            {nivelZoom}%
+          </button>
           <button
             onClick={() => onCambiarZoom(Math.min(200, nivelZoom + 10))}
             className="px-1 hover:text-white"

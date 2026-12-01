@@ -4,6 +4,7 @@ import {
   actualizarEnArbol,
   buscarComponente,
   buscarPadre,
+  clonarConNuevosIds,
   eliminarEnArbol,
   insertarEnArbol,
   moverEnArbol,
@@ -17,10 +18,13 @@ import { normalizarTemasProyectos, obtenerPaletaTema } from './utils/projectUtil
 
 import { DndProvider } from './dnd/DndContext.jsx';
 import { Toast } from './components/common/Toast.jsx';
+import { normalizePastedIconValue } from './components/common/Icon.jsx';
 import { Header } from './components/layout/Header.jsx';
 import { Sidebar } from './components/sidebar/Sidebar.jsx';
 import { CanvasArea } from './components/canvas/CanvasArea.jsx';
 import { InspectorPanel } from './components/inspector/InspectorPanel.jsx';
+import { useViewportZoomLock } from './hooks/useViewportZoomLock.js';
+import { useProjectHistory } from './hooks/useProjectHistory.js';
 
 const completarEjemploNavegacion = projects => projects.map(project => {
   if (project.id !== 'proj-1') return project;
@@ -135,8 +139,16 @@ const completarEjemploNavegacion = projects => projects.map(project => {
 });
 
 function App() {
-  // Estado principal de proyectos
-  const [proyectos, setProyectos] = useState(() => {
+  // Estado principal de proyectos con historial Undo / Redo
+  const {
+    proyectos,
+    setProyectos,
+    resetProyectos,
+    undo,
+    redo,
+    canUndo,
+    canRedo
+  } = useProjectHistory(() => {
     try {
       const guardado = localStorage.getItem('proyectos_ui_lowcode');
       const modoHeredado = localStorage.getItem('studio_m3_theme');
@@ -174,9 +186,13 @@ function App() {
 
   // Selección y modos de interfaz
   const [idComponenteSeleccionado, setIdComponenteSeleccionado] = useState(null);
+  const [componenteCopiado, setComponenteCopiado] = useState(null);
   const [modoVistaPrevia, setModoVistaPrevia] = useState(false);
   const [pestanaInspector, setPestanaInspector] = useState('propiedades');
   const [nivelZoom, setNivelZoom] = useState(100);
+
+  // Evita zoom global del navegador y restringe el zoom al área del lienzo
+  useViewportZoomLock(setNivelZoom);
 
   // Estado para overlays interactivos en Vista Previa
   const [bottomSheetActivo, setBottomSheetActivo] = useState({ abierto: false, titulo: '', contenido: '' });
@@ -374,18 +390,118 @@ function App() {
     }));
 
     if (idComponenteSeleccionado === id) setIdComponenteSeleccionado(null);
-  }, [proyectoActual, idComponenteSeleccionado]);
+  }, [proyectoActual, idComponenteSeleccionado, setProyectos]);
 
-  // Acciones de Teclado Globales estilo Figma
+  // Copiar componente al portapapeles interno (Ctrl+C)
+  const handleCopiarComponente = useCallback(() => {
+    if (!vistaActual || !idComponenteSeleccionado || idComponenteSeleccionado === 'canvas') return;
+    const objetivo = buscarComponente(vistaActual.componentes, idComponenteSeleccionado);
+    if (!objetivo) return;
+    setComponenteCopiado(JSON.parse(JSON.stringify(objetivo)));
+    mostrarToast(`Copiado: "${objetivo.etiqueta || objetivo.tipo}"`);
+  }, [vistaActual, idComponenteSeleccionado]);
+
+  // Pegar componente copiado (Ctrl+V) como una nueva copia independiente
+  const handlePegarComponente = useCallback(() => {
+    if (!vistaActual || !proyectoActual || !componenteCopiado) return;
+    const copiaNueva = normalizarComponente(clonarConNuevosIds(JSON.parse(JSON.stringify(componenteCopiado))));
+
+    let idPadreDestino = null;
+    let indexDestino = -1;
+
+    if (idComponenteSeleccionado && idComponenteSeleccionado !== 'canvas') {
+      const seleccionado = buscarComponente(vistaActual.componentes, idComponenteSeleccionado);
+      const defSel = seleccionado ? getComponentDefinition(seleccionado.tipo) : null;
+      const esContenedorSel = defSel?.isContainer || Boolean(seleccionado?.hijos);
+      if (seleccionado && esContenedorSel && seleccionado.id !== componenteCopiado.id) {
+        idPadreDestino = seleccionado.id;
+      } else {
+        const infoPadre = buscarPadre(vistaActual.componentes, idComponenteSeleccionado);
+        if (infoPadre) {
+          idPadreDestino = infoPadre.padre ? infoPadre.padre.id : null;
+          indexDestino = infoPadre.index + 1;
+        }
+      }
+    }
+
+    setProyectos(prev => prev.map(p => {
+      if (p.id !== proyectoActual.id) return p;
+      return {
+        ...p,
+        vistas: p.vistas.map(v => {
+          if (v.id !== vistaActual.id) return v;
+          return {
+            ...v,
+            componentes: insertarEnArbol(v.componentes, copiaNueva, idPadreDestino, indexDestino)
+          };
+        })
+      };
+    }));
+
+    setIdComponenteSeleccionado(copiaNueva.id);
+    mostrarToast(`Pegado: "${copiaNueva.etiqueta}"`);
+  }, [vistaActual, proyectoActual, componenteCopiado, idComponenteSeleccionado, setProyectos]);
+
+  const handleUndo = useCallback(() => {
+    if (!canUndo) return;
+    undo();
+    mostrarToast('Cambio deshecho (Ctrl+Z)');
+  }, [canUndo, undo]);
+
+  const handleRedo = useCallback(() => {
+    if (!canRedo) return;
+    redo();
+    mostrarToast('Cambio rehecho');
+  }, [canRedo, redo]);
+
+  // Acciones de Teclado Globales estilo Figma (Undo, Redo, Copy, Paste, Duplicate, Delete, Escape)
   useEffect(() => {
     const handleKeyDown = (e) => {
       const targetTag = document.activeElement?.tagName?.toLowerCase();
       const isInputActive = targetTag === 'input' || targetTag === 'textarea' || targetTag === 'select';
       if (isInputActive) return;
 
+      const mod = e.ctrlKey || e.metaKey;
+      const keyLower = e.key.toLowerCase();
+
+      // Deshacer (Ctrl+Z / Cmd+Z) y Rehacer (Ctrl+Shift+Z / Cmd+Shift+Z / Ctrl+Y)
+      if (mod && keyLower === 'z' && !e.shiftKey) {
+        if (!modoVistaPrevia) {
+          e.preventDefault();
+          handleUndo();
+        }
+        return;
+      }
+      if ((mod && keyLower === 'z' && e.shiftKey) || (mod && keyLower === 'y')) {
+        if (!modoVistaPrevia) {
+          e.preventDefault();
+          handleRedo();
+        }
+        return;
+      }
+
+      // Copiar componente seleccionado (Ctrl+C / Cmd+C) si no hay texto seleccionado
+      if (mod && keyLower === 'c') {
+        const selectedText = window.getSelection?.()?.toString();
+        if (!selectedText && idComponenteSeleccionado && idComponenteSeleccionado !== 'canvas' && !modoVistaPrevia) {
+          e.preventDefault();
+          handleCopiarComponente();
+        }
+        return;
+      }
+
+      // Pegar componente (Ctrl+V / Cmd+V) si no es una inserción de SVG en paste handler
+      if (mod && keyLower === 'v') {
+        if (!modoVistaPrevia && componenteCopiado && !(componenteSeleccionado?.tipo?.toLowerCase() === 'topappbar')) {
+          e.preventDefault();
+          handlePegarComponente();
+        }
+        return;
+      }
+
       // Eliminar componente seleccionado (Delete o Backspace)
       if (e.key === 'Delete' || e.key === 'Backspace') {
-        if (idComponenteSeleccionado && !modoVistaPrevia) {
+        if (idComponenteSeleccionado && idComponenteSeleccionado !== 'canvas' && !modoVistaPrevia) {
           e.preventDefault();
           handleEliminarComponente(idComponenteSeleccionado);
           mostrarToast('Componente eliminado');
@@ -400,17 +516,73 @@ function App() {
       }
 
       // Duplicar componente (Ctrl+D o Cmd+D)
-      if ((e.ctrlKey || e.metaKey) && (e.key === 'd' || e.key === 'D')) {
-        if (idComponenteSeleccionado && vistaActual && !modoVistaPrevia) {
+      if (mod && keyLower === 'd') {
+        if (idComponenteSeleccionado && idComponenteSeleccionado !== 'canvas' && vistaActual && !modoVistaPrevia) {
           e.preventDefault();
           handleDuplicarComponente(idComponenteSeleccionado);
         }
       }
     };
 
+    const handlePaste = (e) => {
+      const targetTag = document.activeElement?.tagName?.toLowerCase();
+      const isInputActive = targetTag === 'input' || targetTag === 'textarea' || targetTag === 'select';
+      if (isInputActive || modoVistaPrevia) return;
+
+      const text = e.clipboardData?.getData('text/plain')?.trim() || '';
+      const esIconoPegado = text.toLowerCase().startsWith('<svg') || /material-symbols/i.test(text);
+
+      // Si hay una TopAppBar seleccionada y se pega un SVG o snippet de Google Fonts, aplicarlo como ícono
+      if (esIconoPegado && componenteSeleccionado?.tipo?.toLowerCase() === 'topappbar') {
+        e.preventDefault();
+        const normalized = normalizePastedIconValue(text);
+        if (normalized) {
+          const propKey = componenteSeleccionado.props?.showActionIcon !== false ? 'actionIcon' : 'navigationIcon';
+          setProyectos(prev => prev.map(p => {
+            if (p.id !== proyectoActual.id) return p;
+            return {
+              ...p,
+              vistas: p.vistas.map(v => ({
+                ...v,
+                componentes: actualizarEnArbol(v.componentes, componenteSeleccionado.id, item => ({
+                  ...item,
+                  props: { ...item.props, [propKey]: normalized }
+                }))
+              }))
+            };
+          }));
+          mostrarToast(`Ícono pegado en ${propKey === 'actionIcon' ? 'Acción' : 'Navegación'} de TopAppBar`);
+        }
+        return;
+      }
+
+      if (componenteCopiado) {
+        e.preventDefault();
+        handlePegarComponente();
+      }
+    };
+
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [idComponenteSeleccionado, vistaActual, modoVistaPrevia, handleEliminarComponente, handleDuplicarComponente]);
+    window.addEventListener('paste', handlePaste);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('paste', handlePaste);
+    };
+  }, [
+    idComponenteSeleccionado,
+    componenteSeleccionado,
+    componenteCopiado,
+    vistaActual,
+    proyectoActual,
+    modoVistaPrevia,
+    handleEliminarComponente,
+    handleDuplicarComponente,
+    handleCopiarComponente,
+    handlePegarComponente,
+    handleUndo,
+    handleRedo,
+    setProyectos
+  ]);
 
   // Guardar como componente reutilizable
   const handleGuardarComoReutilizable = () => {
@@ -590,9 +762,11 @@ function App() {
   };
 
   const handleAgregarVista = (proyectoId) => {
+    const proyecto = proyectos.find(p => p.id === proyectoId);
+    const totalPantallas = (proyecto?.vistas || []).filter(v => !v.tipoOverlay).length;
     const nuevaVista = {
       id: `vista-${Date.now()}`,
-      nombre: `Vista ${Date.now().toString().slice(-4)}`,
+      nombre: `Pantalla ${totalPantallas + 1}`,
       dispositivo: 'movil',
       ancho: 375,
       alto: 812,
@@ -609,6 +783,18 @@ function App() {
       return p;
     }));
     handleAbrirPestana(proyectoId, nuevaVista.id);
+  };
+
+  const handleRenombrarVista = (proyectoId, vistaId, nuevoNombre) => {
+    const nombreLimpio = nuevoNombre?.trim();
+    if (!nombreLimpio) return;
+    setProyectos(prev => prev.map(p => {
+      if (p.id !== proyectoId) return p;
+      return {
+        ...p,
+        vistas: p.vistas.map(v => v.id === vistaId ? { ...v, nombre: nombreLimpio } : v)
+      };
+    }));
   };
 
   const handleCrearVistaOverlay = (tipo) => {
@@ -737,7 +923,7 @@ function App() {
         try {
           const parseado = JSON.parse(evt.target.result);
           if (Array.isArray(parseado)) {
-            setProyectos(normalizarTemasProyectos(parseado));
+            resetProyectos(normalizarTemasProyectos(parseado));
             if (parseado[0]?.vistas[0]) {
               setPestanasAbiertas([{ proyectoId: parseado[0].id, vistaId: parseado[0].vistas[0].id }]);
               setPestanaActiva(0);
@@ -767,6 +953,10 @@ function App() {
           onToggleModoVistaPrevia={() => setModoVistaPrevia(!modoVistaPrevia)}
           onExportarJSON={() => exportarProyectosJSON(proyectos)}
           onImportarJSON={handleImportarJSON}
+          canUndo={canUndo}
+          canRedo={canRedo}
+          onUndo={handleUndo}
+          onRedo={handleRedo}
         />
 
         {/* CUERPO PRINCIPAL DEL EDITOR */}
@@ -777,6 +967,7 @@ function App() {
             pestanaActual={pestanaActual}
             onCrearProyecto={handleCrearProyecto}
             onAgregarVista={handleAgregarVista}
+            onRenombrarVista={handleRenombrarVista}
             onEliminarProyecto={handleEliminarProyecto}
             onEliminarVista={handleEliminarVista}
             onAbrirPestana={handleAbrirPestana}

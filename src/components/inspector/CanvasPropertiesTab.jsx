@@ -60,19 +60,31 @@ export const CanvasPropertiesTab = ({
   return (
     <div className="space-y-4 text-xs">
       {/* Encabezado del Lienzo */}
-      <div className="border-b border-slate-800 pb-2.5 flex items-center justify-between">
-        <div>
-          <span className="font-bold text-teal-400 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-            <Icon name="monitor" className="w-3.5 h-3.5" />
-            Propiedades del Lienzo
-          </span>
-          <span className="text-[10px] text-slate-400 font-mono">
-            Vista: {vistaActual.nombre} ({vistaActual.dispositivo === 'movil' ? 'MÃ³vil' : 'Web'})
+      <div className="border-b border-slate-800 pb-2.5 space-y-2">
+        <div className="flex items-center justify-between">
+          <div>
+            <span className="font-bold text-teal-400 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+              <Icon name="monitor" className="w-3.5 h-3.5" />
+              Propiedades del Lienzo
+            </span>
+            <span className="text-[10px] text-slate-400 font-mono">
+              Tipo: {vistaActual.dispositivo === 'movil' ? 'Móvil' : 'Web'}
+            </span>
+          </div>
+          <span className="text-[9px] bg-teal-950/60 border border-teal-800/60 text-teal-300 px-2 py-0.5 rounded font-mono">
+            Canvas
           </span>
         </div>
-        <span className="text-[9px] bg-teal-950/60 border border-teal-800/60 text-teal-300 px-2 py-0.5 rounded font-mono">
-          Canvas
-        </span>
+        <label className="block text-[11px] text-slate-400">
+          Nombre / Alias de pantalla
+          <input
+            type="text"
+            value={vistaActual.nombre || ''}
+            onChange={(e) => onActualizarLienzo('nombre', e.target.value)}
+            placeholder="Ej. Inicio, Login, Perfil..."
+            className="w-full mt-1 bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-slate-100 text-xs focus:outline-none focus:border-teal-500"
+          />
+        </label>
       </div>
 
       {vistaActual.tipoOverlay && <div className="space-y-2 rounded-lg border border-amber-800/50 bg-slate-950 p-3">

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { getComponentDefinition } from '../../registry/componentRegistry.js';
 import { isSemanticToken, resolveM3Color } from '../../theme/materialTheme.js';
 import { AlignmentGrid } from '../common/AlignmentGrid.jsx';
+import { MaterialIconField } from '../common/MaterialIconField.jsx';
 
 /** Pequeño modal inline para seleccionar una variable del proyecto */
 const VariableSelectorPopover = ({ variables, onSelect, onClose }) => (
@@ -571,33 +572,99 @@ export const PropertiesTab = ({
               ))}
             </div>
           </div>
+          <p className="text-[10px] text-slate-500">
+            Pega un nombre de Google Fonts Material Icons (ej. <code className="text-slate-300">shopping_cart</code>) o pega directamente el código <code className="text-slate-300">&lt;svg&gt;</code>.
+          </p>
           <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="text-slate-400 block mb-1">Ícono Navegación</label>
-              <select
-                value={props.navigationIcon || 'menu'}
-                onChange={(e) => onActualizarProp('navigationIcon', e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded px-2 py-1 text-slate-200"
-              >
-                <option value="menu">Menu (Hamburguesa)</option>
-                <option value="arrowLeft">Flecha Atrás</option>
-                <option value="x">Cerrar (X)</option>
-              </select>
-            </div>
-            <div>
-              <label className="text-slate-400 block mb-1">Ícono Acción</label>
-              <select
-                value={props.actionIcon || 'moreVertical'}
-                onChange={(e) => onActualizarProp('actionIcon', e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded px-2 py-1 text-slate-200"
-              >
-                <option value="moreVertical">Más Opciones</option>
-                <option value="search">Buscar</option>
-                <option value="settings">Ajustes</option>
-                <option value="bell">Notificaciones</option>
-              </select>
-            </div>
+            <MaterialIconField
+              label="Ícono Navegación"
+              value={props.navigationIcon || 'menu'}
+              onChange={(val) => onActualizarProp('navigationIcon', val)}
+            />
+            <MaterialIconField
+              label="Ícono Acción"
+              value={props.actionIcon || 'more_vert'}
+              onChange={(val) => onActualizarProp('actionIcon', val)}
+            />
           </div>
+        </div>
+      )}
+
+      {/* SECCIÓN: FORMAS (ESTILO FIGMA) */}
+      {sections.includes('contenido_forma') && (
+        <div className="space-y-2.5 border-b border-slate-800 pb-3">
+          <span className="font-semibold text-slate-300 block text-[11px]">Propiedades de Forma (Figma)</span>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="text-slate-400 block">
+              Rotación (°)
+              <input
+                type="number"
+                value={props.rotation ?? 0}
+                onChange={(e) => onActualizarProp('rotation', Number(e.target.value) || 0)}
+                className="w-full mt-1 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-slate-200 font-mono"
+              />
+            </label>
+            {String(componenteSeleccionado.tipo).toLowerCase() === 'star' ? (
+              <label className="text-slate-400 block">
+                Puntas
+                <input
+                  type="number"
+                  min="3"
+                  max="12"
+                  value={props.starPoints ?? 5}
+                  onChange={(e) => onActualizarProp('starPoints', Number(e.target.value) || 5)}
+                  className="w-full mt-1 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-slate-200 font-mono"
+                />
+              </label>
+            ) : String(componenteSeleccionado.tipo).toLowerCase() === 'line' ? (
+              <label className="text-slate-400 block">
+                Grosor de línea
+                <input
+                  type="text"
+                  value={props.strokeWidth || '2px'}
+                  placeholder="2px"
+                  onChange={(e) => onActualizarProp('strokeWidth', e.target.value)}
+                  className="w-full mt-1 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-slate-200 font-mono"
+                />
+              </label>
+            ) : (
+              <label className="text-slate-400 block">
+                Radio Esquina
+                <input
+                  type="text"
+                  value={props.borderRadius ?? ''}
+                  placeholder="12px / 50%"
+                  onChange={(e) => onActualizarProp('borderRadius', e.target.value)}
+                  className="w-full mt-1 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-slate-200 font-mono"
+                />
+              </label>
+            )}
+          </div>
+          {String(componenteSeleccionado.tipo).toLowerCase() === 'line' && (
+            <div className="grid grid-cols-2 gap-2">
+              <label className="text-slate-400 block">
+                Color línea (token/HEX)
+                <input
+                  type="text"
+                  value={props.borderColor || 'outline'}
+                  onChange={(e) => onActualizarProp('borderColor', e.target.value)}
+                  className="w-full mt-1 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-slate-200 font-mono text-[10px]"
+                />
+              </label>
+              <label className="text-slate-400 block">
+                Estilo línea
+                <select
+                  value={props.borderStyle || 'solid'}
+                  onChange={(e) => onActualizarProp('borderStyle', e.target.value)}
+                  className="w-full mt-1 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-slate-200"
+                >
+                  <option value="solid">Sólida</option>
+                  <option value="dashed">Discontinua</option>
+                  <option value="dotted">Punteada</option>
+                </select>
+              </label>
+            </div>
+          )}
         </div>
       )}
 
@@ -632,6 +699,13 @@ export const PropertiesTab = ({
             </button>
           </div>
           <div className="space-y-1.5">
+            <datalist id="nav-material-icons">
+              {navIcons.map((ic) => <option key={ic} value={ic} />)}
+              <option value="shopping_cart" />
+              <option value="receipt_long" />
+              <option value="notifications" />
+              <option value="explore" />
+            </datalist>
             {parsedItems.map((item, idx) => (
               <div key={idx} className="p-2 rounded border border-slate-800 bg-slate-950 space-y-1.5">
                 <div className="flex items-center gap-1.5">
@@ -646,17 +720,18 @@ export const PropertiesTab = ({
                     }}
                     className="flex-1 min-w-0 bg-slate-900 border border-slate-800 rounded px-2 py-1 text-slate-200 text-[11px]"
                   />
-                  <select
+                  <input
+                    type="text"
+                    list="nav-material-icons"
                     value={item.icon}
+                    placeholder="home / shopping_cart"
                     onChange={(e) => {
                       const next = [...parsedItems];
                       next[idx] = { ...next[idx], icon: e.target.value };
                       updateItemsList(next);
                     }}
-                    className="w-24 bg-slate-900 border border-slate-800 rounded px-1.5 py-1 text-slate-200 text-[11px]"
-                  >
-                    {navIcons.map((ic) => <option key={ic} value={ic}>{ic}</option>)}
-                  </select>
+                    className="w-28 bg-slate-900 border border-slate-800 rounded px-1.5 py-1 text-slate-200 font-mono text-[11px]"
+                  />
                   <button
                     type="button"
                     title="Eliminar destino"
@@ -1105,17 +1180,17 @@ export const PropertiesTab = ({
       )}
 
       {/* SECCIÓN: DIMENSIONES */}
-      {['topappbar', 'appbar', 'navigationbar', 'bottomnav', 'bottomappbar'].includes(String(componenteSeleccionado.tipo).toLowerCase()) && <div className="space-y-2 border-b border-slate-800 pb-3">
+      {['topappbar', 'appbar', 'navigationbar', 'bottomnav'].includes(String(componenteSeleccionado.tipo).toLowerCase()) && <div className="space-y-2 border-b border-slate-800 pb-3">
         <span className="font-semibold text-slate-300 block text-[11px]">Alcance de la barra</span>
         <label className="text-slate-400 block">Aplicar en<select value={props.applyToScreens || 'current'} onChange={e => onActualizarProp('applyToScreens', e.target.value)} className="w-full mt-1 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-slate-200"><option value="current">Esta pantalla</option><option value="all">Todas las pantallas</option><option value="selected">Pantallas seleccionadas</option></select></label>
         {props.applyToScreens === 'selected' && <label className="text-slate-400 block">IDs de pantalla separados por coma<input value={Array.isArray(props.screenIds) ? props.screenIds.join(', ') : (props.screenIds || '')} onChange={e => onActualizarProp('screenIds', e.target.value.split(',').map(id => id.trim()).filter(Boolean))} placeholder={proyectoActual?.vistas.map(v => v.id).join(', ')} className="w-full mt-1 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-slate-200" /></label>}
-        {['navigationbar', 'bottomnav', 'bottomappbar'].includes(String(componenteSeleccionado.tipo).toLowerCase()) && <label className="flex items-center gap-2 text-slate-300"><input type="checkbox" checked={props.showLabels ?? !['bottomappbar'].includes(String(componenteSeleccionado.tipo).toLowerCase())} onChange={e => onActualizarProp('showLabels', e.target.checked)} />Mostrar etiquetas de destinos</label>}
+        {['navigationbar', 'bottomnav'].includes(String(componenteSeleccionado.tipo).toLowerCase()) && <label className="flex items-center gap-2 text-slate-300"><input type="checkbox" checked={props.showLabels !== false} onChange={e => onActualizarProp('showLabels', e.target.checked)} />Mostrar etiquetas de destinos</label>}
         {['topappbar', 'appbar'].includes(String(componenteSeleccionado.tipo).toLowerCase()) && <>
           <div className="grid grid-cols-2 gap-2 text-slate-300"><label className="flex items-center gap-2"><input type="checkbox" checked={props.showNavigationIcon !== false} onChange={e => onActualizarProp('showNavigationIcon', e.target.checked)} />Icono inicial</label><label className="flex items-center gap-2"><input type="checkbox" checked={props.showActionIcon !== false} onChange={e => onActualizarProp('showActionIcon', e.target.checked)} />Icono final</label></div>
           <label className="flex items-center gap-2 text-slate-300"><input type="checkbox" checked={props.showTitle !== false} onChange={e => onActualizarProp('showTitle', e.target.checked)} />Mostrar título</label>
           <label className="text-slate-400 block">Tipo de título<select value={props.titleType || 'text'} onChange={e => onActualizarProp('titleType', e.target.value)} className="w-full mt-1 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-slate-200"><option value="text">Texto</option><option value="image">Imagen</option><option value="icon">Icono</option><option value="none">Ninguno</option></select></label>
           {props.titleType === 'image' && <label className="text-slate-400 block">URL de imagen<input value={props.titleImage || ''} onChange={e => onActualizarProp('titleImage', e.target.value)} className="w-full mt-1 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-slate-200" /></label>}
-          {props.titleType === 'icon' && <label className="text-slate-400 block">Icono de título<input value={props.titleIcon || 'home'} onChange={e => onActualizarProp('titleIcon', e.target.value)} className="w-full mt-1 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-slate-200" /></label>}
+          {props.titleType === 'icon' && <MaterialIconField label="Icono de título" value={props.titleIcon || 'home'} onChange={val => onActualizarProp('titleIcon', val)} />}
         </>}
       </div>}
 
@@ -1457,6 +1532,90 @@ export const PropertiesTab = ({
                 className="w-full bg-slate-950 border border-slate-800 rounded px-2 py-1 text-slate-200"
               />
             </div>
+          </div>
+
+          {/* Bordes (Ancho, Estilo, Color) */}
+          <div className="space-y-1.5 bg-slate-950 p-2.5 rounded-lg border border-slate-800">
+            <span className="text-slate-300 text-[11px] font-medium block">Borde</span>
+            <div className="grid grid-cols-3 gap-1.5">
+              <label className="text-slate-400 text-[10px]">
+                Grosor
+                <input
+                  type="text"
+                  value={props.borderWidth ?? ''}
+                  placeholder="0px / 1px"
+                  onChange={(e) => onActualizarProp('borderWidth', e.target.value)}
+                  className="w-full mt-1 bg-slate-900 border border-slate-800 rounded px-1.5 py-1 text-slate-200 font-mono"
+                />
+              </label>
+              <label className="text-slate-400 text-[10px]">
+                Estilo
+                <select
+                  value={props.borderStyle || 'solid'}
+                  onChange={(e) => onActualizarProp('borderStyle', e.target.value)}
+                  className="w-full mt-1 bg-slate-900 border border-slate-800 rounded px-1 py-1 text-slate-200"
+                >
+                  <option value="solid">Sólido</option>
+                  <option value="dashed">Discontinuo</option>
+                  <option value="dotted">Punteado</option>
+                  <option value="none">Ninguno</option>
+                </select>
+              </label>
+              <label className="text-slate-400 text-[10px]">
+                Color
+                <div className="flex items-center gap-1 mt-1">
+                  <input
+                    type="color"
+                    value={props.borderColor?.startsWith('#') ? props.borderColor : resolveM3Color(props.borderColor || 'outline', modoTema, paletaPersonalizada)}
+                    onChange={(e) => onActualizarProp('borderColor', e.target.value)}
+                    className="w-6 h-6 rounded cursor-pointer border border-slate-700 bg-transparent p-0 shrink-0"
+                  />
+                  <input
+                    type="text"
+                    value={props.borderColor || ''}
+                    placeholder="outline"
+                    onChange={(e) => onActualizarProp('borderColor', e.target.value)}
+                    className="w-full min-w-0 bg-slate-900 border border-slate-800 rounded px-1 py-1 text-slate-200 font-mono"
+                  />
+                </div>
+              </label>
+            </div>
+          </div>
+
+          {/* Sombra / Elevación */}
+          <div className="space-y-1.5 bg-slate-950 p-2.5 rounded-lg border border-slate-800">
+            <span className="text-slate-300 text-[11px] font-medium block">Sombra / Elevación</span>
+            <div className="grid grid-cols-4 gap-1">
+              {[
+                { label: 'Ninguna', shadow: 'none', elev: 0 },
+                { label: 'Suave', shadow: '0 2px 8px rgba(0,0,0,0.12)', elev: 1 },
+                { label: 'Media', shadow: '0 8px 18px rgba(0,0,0,0.20)', elev: 3 },
+                { label: 'Alta', shadow: '0 16px 32px rgba(0,0,0,0.28)', elev: 6 }
+              ].map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => {
+                    onActualizarProp('boxShadow', preset.shadow);
+                    onActualizarProp('elevation', preset.elev);
+                  }}
+                  className={`py-1 rounded text-[10px] border transition ${
+                    (props.boxShadow || '') === preset.shadow
+                      ? 'bg-blue-600/30 border-blue-500 text-blue-200 font-semibold'
+                      : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+            <input
+              type="text"
+              value={props.boxShadow || ''}
+              placeholder="CSS box-shadow (ej. 0 4px 12px rgba(0,0,0,0.2))"
+              onChange={(e) => onActualizarProp('boxShadow', e.target.value)}
+              className="w-full bg-slate-900 border border-slate-800 rounded px-2 py-1 text-slate-200 font-mono text-[10px]"
+            />
           </div>
         </div>
       )}
