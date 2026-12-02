@@ -115,8 +115,8 @@ export const DeviceFrame = ({
     display: 'flex',
     flexDirection: 'column',
     border: resolveM3StyleValue(vistaActual.border, modoTema, paletaPersonalizada) || undefined,
-    borderRadius: vistaActual.borderRadius !== undefined 
-      ? `${vistaActual.borderRadius}px` 
+    borderRadius: vistaActual.borderRadius !== undefined
+      ? `${vistaActual.borderRadius}px`
       : (vistaActual.dispositivo === 'movil' ? '28px' : '12px'),
     boxShadow: vistaActual.sombra || undefined,
     overflow: 'hidden',
@@ -182,7 +182,7 @@ export const DeviceFrame = ({
     try {
       const raw = e.dataTransfer?.getData('application/x-prototipador-item');
       if (raw) fallbackItem = JSON.parse(raw);
-    } catch {}
+    } catch { }
     if (!isDragging && !fallbackItem) return;
     handleDrop('canvas-root', 'inside', fallbackItem);
   };
@@ -211,15 +211,14 @@ export const DeviceFrame = ({
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
         style={estiloLienzo}
-        className={`canvas-surface transition-all duration-150 ${
-          modoVistaPrevia 
-            ? 'border-emerald-500/50 shadow-2xl shadow-emerald-950/40' 
-            : esLienzoSeleccionado
-              ? 'ring-2 ring-blue-500 shadow-2xl border-2 border-blue-400'
-              : isRootHovered 
-                ? 'border-blue-500 shadow-2xl ring-4 ring-blue-500/20' 
-                : 'border-slate-800 shadow-2xl border-4'
-        }`}
+        className={`canvas-surface transition-all duration-150 ${modoVistaPrevia
+          ? 'border-emerald-500/50 shadow-2xl shadow-emerald-950/40'
+          : esLienzoSeleccionado
+            ? 'ring-2 ring-blue-500 shadow-2xl border-2 border-blue-400'
+            : isRootHovered
+              ? 'border-blue-500 shadow-2xl ring-4 ring-blue-500/20'
+              : 'border-slate-800 shadow-2xl border-4'
+          }`}
       >
         {/* Indicador de soltado en el marco raíz */}
         {isRootHovered && (
@@ -238,8 +237,9 @@ export const DeviceFrame = ({
           >
             <span>09:41</span>
             <div className="flex gap-1 font-mono">
-              <span>5G</span>
-              <span>100%</span>
+              <Icon name="wifi" className='w-4 h-4' />
+              <Icon name="Signal Cellular 3 Bar" className='w-4 h-4' />
+              <Icon name="Battery Android Frame Full" className='w-6 h-4' />
             </div>
           </div>
         )}
@@ -247,7 +247,7 @@ export const DeviceFrame = ({
         {browserVisible && <div className="shrink-0 flex items-center gap-2 px-2 py-2 border-b border-slate-300 bg-slate-100 text-slate-700" onClick={e => e.stopPropagation()}>
           <button type="button" title="Atrás" onClick={onDeviceBack} className="p-1 hover:bg-slate-200 rounded"><Icon name="arrowLeft" /></button>
           <button type="button" title="Adelante" className="p-1 hover:bg-slate-200 rounded"><Icon name="chevronRight" /></button>
-          <button type="button" title="Recargar" onClick={() => {}} className="p-1 hover:bg-slate-200 rounded"><Icon name="circle" /></button>
+          <button type="button" title="Recargar" onClick={() => { }} className="p-1 hover:bg-slate-200 rounded"><Icon name="circle" /></button>
           <div className="flex-1 rounded-full bg-white border border-slate-300 px-3 py-1 text-[10px] truncate">{vistaActual.browserUrl || 'https://ejemplo.com'}</div>
           <button type="button" title="Más opciones" className="p-1 hover:bg-slate-200 rounded"><Icon name="moreVertical" /></button>
         </div>}
@@ -257,35 +257,35 @@ export const DeviceFrame = ({
 
         {/* Renderizado de Componentes o Estado Vacío */}
         <div className="device-content-scroll" style={estiloContenido}>
-        {vistaActual.componentes.length === 0 ? (
-          <div className="flex-1 flex flex-col items-center justify-center text-center p-8 border-2 border-dashed border-slate-700/50 rounded-xl my-auto select-none">
-            <Icon name="box" className="w-8 h-8 text-slate-400 mb-2 opacity-60" />
-            <p className="text-slate-500 text-xs font-medium">Lienzo Vacío</p>
-            <p className="text-slate-400 text-[11px] mt-1">
-              Arrastra componentes desde la biblioteca o haz clic sobre ellos para agregarlos.
-            </p>
-          </div>
-        ) : (
-          vistaActual.componentes.filter(cmp => cmp.id !== localTopBar?.id && cmp.id !== localBottomBar?.id && !(['topappbar', 'appbar', 'navigationbar', 'bottomnav'].includes(String(cmp.tipo).toLowerCase()) && ['all', 'selected'].includes(cmp.props?.applyToScreens))).map(cmp => (
-            <CanvasRenderer
-              key={cmp.id}
-              cmp={cmp}
-              vistaIdActual={vistaIdActual}
-              runtimeVariables={runtimeVariables}
-              projectRules={projectRules}
-              onSetVariable={onSetVariable}
-              idComponenteSeleccionado={idComponenteSeleccionado}
-              modoVistaPrevia={modoVistaPrevia}
-              parentOrientation={vistaActual.direccion === 'row' ? 'horizontal' : 'vertical'}
-              modoTema={modoTema}
-              paletaPersonalizada={paletaPersonalizada}
-              onSeleccionarComponente={onSeleccionarComponente}
-              onEliminarComponente={onEliminarComponente}
-              onEjecutarAccion={onEjecutarAccion}
-              onActualizarProp={onActualizarProp}
-            />
-          ))
-        )}
+          {vistaActual.componentes.length === 0 ? (
+            <div className="flex-1 flex flex-col items-center justify-center text-center p-8 border-2 border-dashed border-slate-700/50 rounded-xl my-auto select-none">
+              <Icon name="box" className="w-8 h-8 text-slate-400 mb-2 opacity-60" />
+              <p className="text-slate-500 text-xs font-medium">Lienzo Vacío</p>
+              <p className="text-slate-400 text-[11px] mt-1">
+                Arrastra componentes desde la biblioteca o haz clic sobre ellos para agregarlos.
+              </p>
+            </div>
+          ) : (
+            vistaActual.componentes.filter(cmp => cmp.id !== localTopBar?.id && cmp.id !== localBottomBar?.id && !(['topappbar', 'appbar', 'navigationbar', 'bottomnav'].includes(String(cmp.tipo).toLowerCase()) && ['all', 'selected'].includes(cmp.props?.applyToScreens))).map(cmp => (
+              <CanvasRenderer
+                key={cmp.id}
+                cmp={cmp}
+                vistaIdActual={vistaIdActual}
+                runtimeVariables={runtimeVariables}
+                projectRules={projectRules}
+                onSetVariable={onSetVariable}
+                idComponenteSeleccionado={idComponenteSeleccionado}
+                modoVistaPrevia={modoVistaPrevia}
+                parentOrientation={vistaActual.direccion === 'row' ? 'horizontal' : 'vertical'}
+                modoTema={modoTema}
+                paletaPersonalizada={paletaPersonalizada}
+                onSeleccionarComponente={onSeleccionarComponente}
+                onEliminarComponente={onEliminarComponente}
+                onEjecutarAccion={onEjecutarAccion}
+                onActualizarProp={onActualizarProp}
+              />
+            ))
+          )}
         </div>
 
         {localBottomBar && <div className="w-full" style={flowSlotStyle(localBottomBar, 64)}><CanvasRenderer key={`local-bottom-${localBottomBar.id}`} cmp={asFlowBar(localBottomBar)} vistaIdActual={vistaIdActual} runtimeVariables={runtimeVariables} onSetVariable={onSetVariable} idComponenteSeleccionado={idComponenteSeleccionado} modoVistaPrevia={modoVistaPrevia} parentOrientation="vertical" modoTema={modoTema} paletaPersonalizada={paletaPersonalizada} onSeleccionarComponente={onSeleccionarComponente} onEliminarComponente={onEliminarComponente} onEjecutarAccion={onEjecutarAccion} onActualizarProp={onActualizarProp} /></div>}
@@ -293,7 +293,7 @@ export const DeviceFrame = ({
 
         {vistaActual.dispositivo === 'movil' && navigationMode !== 'none' && <div className="shrink-0 flex items-center justify-center select-none" style={{ height: `${navigationBarHeight}px`, minHeight: `${navigationBarHeight}px`, background: navigationBg, color: navigationColor }}>
           {navigationMode === 'gestures' ? <button type="button" aria-label="Inicio" onClick={onDeviceHome} className="w-32 h-1.5 rounded-full" style={{ background: navigationColor }} /> : <div className="w-full flex items-center justify-around">
-            <button type="button" aria-label="Atrás" onClick={onDeviceBack} className="p-1"><Icon name="arrowLeft" className="w-4 h-4" /></button>
+            <button type="button" aria-label="Atrás" onClick={onDeviceBack} className="p-1"><Icon name="Arrow Back iOS" className="w-4 h-4" /></button>
             <button type="button" aria-label="Inicio" onClick={onDeviceHome} className="p-1"><Icon name="circle" className="w-4 h-4" /></button>
             <button type="button" aria-label="Aplicaciones recientes" onClick={onDeviceRecent} className="p-1"><Icon name="square" className="w-4 h-4" /></button>
           </div>}
